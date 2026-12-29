@@ -7,6 +7,7 @@ import type { WorkWithRelations } from "@/types/database";
 import type { CoverVariant } from "@/lib/cover-utils";
 import { formatTwoDigit } from "@/lib/genre-palette";
 import { triggerMicroHaptic } from "@/lib/haptics";
+import { useActiveVisibility } from "@/lib/use-active-visibility";
 import { ComingSoonBookCover } from "@/components/public/ComingSoonBookCover";
 import { BookCoverArtifact } from "@/components/public/BookCoverArtifact";
 import { TiltBookWrapper } from "@/components/public/TiltBookWrapper";
@@ -54,6 +55,8 @@ export function HeroBookDeck({
   authorName: string;
 }) {
   const router = useRouter();
+  const deckRef = useRef<HTMLDivElement | null>(null);
+  const isActive = useActiveVisibility(deckRef);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const swipedRef = useRef(false);
 
@@ -103,9 +106,9 @@ export function HeroBookDeck({
     };
   }, []);
 
-  // Auto-cycle lembut tiap 5.8s — berhenti saat hover, pilih manual, atau tab tidak aktif (document.hidden)
+  // Auto-cycle lembut tiap 5.8s — berhenti saat off-screen, hover, pilih manual, atau tab tidak aktif
   useEffect(() => {
-    if (hovered || manualPaused || cards.length < 2) return;
+    if (!isActive || hovered || manualPaused || cards.length < 2) return;
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
@@ -116,7 +119,7 @@ export function HeroBookDeck({
       setActiveIndex((prev) => (prev + 1) % cards.length);
     }, 5800);
     return () => window.clearInterval(timer);
-  }, [hovered, manualPaused, cards.length]);
+  }, [isActive, hovered, manualPaused, cards.length]);
 
   function getSlotPose(slotOffset: number) {
     if (viewportTier === "xs") {
@@ -190,6 +193,8 @@ export function HeroBookDeck({
 
   return (
     <div
+      ref={deckRef}
+      data-anim-paused={isActive ? undefined : "true"}
       onMouseEnter={() => {
         if (canHover) setHovered(true);
       }}

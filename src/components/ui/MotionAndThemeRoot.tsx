@@ -74,5 +74,20 @@ export function MotionAndThemeRoot({ children }: { children: ReactNode }) {
     }
   }, [theme]);
 
+  // Jeda otomatis seluruh animasi CSS latar belakang saat tab tidak aktif
+  useEffect(() => {
+    const syncTabVisibility = () => {
+      if (document.hidden) {
+        document.documentElement.setAttribute("data-tab-hidden", "true");
+      } else {
+        document.documentElement.removeAttribute("data-tab-hidden");
+      }
+    };
+    syncTabVisibility();
+    document.addEventListener("visibilitychange", syncTabVisibility);
+    return () =>
+      document.removeEventListener("visibilitychange", syncTabVisibility);
+  }, []);
+
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }

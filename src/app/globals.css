@@ -193,7 +193,6 @@ button {
   display: flex;
   width: max-content;
   animation: colophon-ticker 54s linear infinite;
-  will-change: transform;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -249,17 +248,14 @@ button {
 
 .book-float-a {
   animation: book-float-gentle 5.8s ease-in-out infinite;
-  will-change: transform;
 }
 
 .book-float-b {
   animation: book-float-gentle 6.6s ease-in-out 0.9s infinite;
-  will-change: transform;
 }
 
 .book-float-c {
   animation: book-float-gentle 7.4s ease-in-out 1.7s infinite;
-  will-change: transform;
 }
 
 /* Partikel Kertas & Daun Berjatuhan — CSS Murni GPU transform + opacity */
@@ -337,7 +333,6 @@ button {
 
 .seal-spin-slow {
   animation: literary-seal-spin 24s linear infinite;
-  will-change: transform;
 }
 
 /* Goyang lembut ranting botani Puisi */
@@ -370,7 +365,29 @@ button {
   background-size: 4px 4px, 100% 100%;
 }
 
+/* Jeda seluruh animasi idle saat keluar viewport ([data-anim-paused]) atau tab di latar belakang */
+[data-anim-paused="true"] .paper-particle-item,
+[data-anim-paused="true"] .animate-colophon-ticker,
+[data-anim-paused="true"] .book-float-a,
+[data-anim-paused="true"] .book-float-b,
+[data-anim-paused="true"] .book-float-c,
+[data-anim-paused="true"] .seal-spin-slow,
+[data-anim-paused="true"] .poetry-branch-sway,
+html[data-tab-hidden="true"] .paper-particle-item,
+html[data-tab-hidden="true"] .animate-colophon-ticker,
+html[data-tab-hidden="true"] .book-float-a,
+html[data-tab-hidden="true"] .book-float-b,
+html[data-tab-hidden="true"] .book-float-c,
+html[data-tab-hidden="true"] .seal-spin-slow,
+html[data-tab-hidden="true"] .poetry-branch-sway {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .page-enter-subtle,
   .animate-colophon-ticker,
   .book-float-a,
