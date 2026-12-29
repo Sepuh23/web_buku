@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import {
-  getPublicCatalogWorks,
+  DEFAULT_CATALOG_PAGE_SIZE,
+  getPublicCatalogPage,
   getPublicSiteSettings,
   getPublicTaxonomies,
 } from "@/lib/queries/public-queries";
@@ -37,9 +39,14 @@ export default async function CatalogPage({
     tag?: string;
     cari?: string;
     urut?: string;
+    hal?: string;
   }>;
 }) {
   const sp = await searchParams;
+  const parsedPage = Number.parseInt(sp.hal ?? "1", 10);
+  const requestedPage =
+    Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
   const current = {
     kategori: sp.kategori ?? "",
     genre: sp.genre ?? "",
@@ -48,11 +55,29 @@ export default async function CatalogPage({
     urut: sp.urut ?? "terbaru",
   };
 
-  const [settings, taxonomies, works] = await Promise.all([
+  const [settings, taxonomies, catalogPage] = await Promise.all([
     getPublicSiteSettings(),
     getPublicTaxonomies(),
-    getPublicCatalogWorks(current),
+    getPublicCatalogPage({
+      ...current,
+      page: requestedPage,
+      pageSize: DEFAULT_CATALOG_PAGE_SIZE,
+    }),
   ]);
+
+  const { works, totalCount, page, totalPages } = catalogPage;
+
+  function buildPageHref(nextPage: number): string {
+    const qs = new URLSearchParams();
+    if (current.kategori) qs.set("kategori", current.kategori);
+    if (current.genre) qs.set("genre", current.genre);
+    if (current.tag) qs.set("tag", current.tag);
+    if (current.cari) qs.set("cari", current.cari);
+    if (current.urut && current.urut !== "terbaru") qs.set("urut", current.urut);
+    if (nextPage > 1) qs.set("hal", String(nextPage));
+    const q = qs.toString();
+    return q ? `/katalog?${q}` : "/katalog";
+  }
 
   const isSingleCategoryEmpty = Boolean(
     current.kategori &&
@@ -85,8 +110,14 @@ export default async function CatalogPage({
       <div className="flex items-center justify-between border-b border-border-warm pb-3">
         <p className="editorial-meta text-ink-muted">
           Menampilkan{" "}
-          <span className="text-ink">{formatTwoDigit(works.length)}</span> karya
+          <span className="text-ink">{formatTwoDigit(works.length)}</span> dari{" "}
+          <span className="text-ink">{formatTwoDigit(totalCount)}</span> karya
         </p>
+        {totalPages > 1 && (
+          <p className="editorial-meta text-ink-muted">
+            Hal. {formatTwoDigit(page)} / {formatTwoDigit(totalPages)}
+          </p>
+        )}
       </div>
 
       {works.length === 0 ? (
@@ -175,14 +206,57 @@ export default async function CatalogPage({
           </div>
         )
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-8 sm:gap-x-6 lg:gap-x-8">
-          {works.map((work) => (
-            <BookCard
-              key={work.id}
-              work={work}
-              authorName={settings.author_name}
-            />
-          ))}
+        <div className="space-y-10">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-8 sm:gap-x-6 lg:gap-x-8">
+            {works.map((work) => (
+              <BookCard
+                key={work.id}
+                work={work}
+                authorName={settings.author_name}
+              />
+            ))}
+          </div>
+
+          {totalPages > 1 && (
+            <nav
+              aria-label="Navigasi halaman katalog"
+              className="pt-6 border-t border-border-warm flex items-center justify-between gap-4"
+            >
+              {page > 1 ? (
+                <Link
+                  href={buildPageHref(page - 1)}
+                  className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-[3px] border border-border-warm bg-paper hover:border-terracotta text-xs editorial-meta text-ink transition-colors"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Sebelumnya</span>
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-[3px] border border-border-warm/50 text-xs editorial-meta text-ink-muted opacity-50 select-none">
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Sebelumnya</span>
+                </span>
+              )}
+
+              <span className="editorial-meta text-ink-muted">
+                Halaman {formatTwoDigit(page)} dari {formatTwoDigit(totalPages)}
+              </span>
+
+              {page < totalPages ? (
+                <Link
+                  href={buildPageHref(page + 1)}
+                  className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-[3px] border border-border-warm bg-paper hover:border-terracotta text-xs editorial-meta text-ink transition-colors"
+                >
+                  <span>Berikutnya</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-[3px] border border-border-warm/50 text-xs editorial-meta text-ink-muted opacity-50 select-none">
+                  <span>Berikutnya</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              )}
+            </nav>
+          )}
         </div>
       )}
     </main>

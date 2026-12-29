@@ -17,10 +17,11 @@ export function BookCard({
   authorName?: string;
   enableMorph?: boolean;
 }) {
-  const showReadTime =
-    !work.category?.supports_chapters && work.content_html.trim().length > 0;
-  const readingMinutes = showReadTime
-    ? estimateReadingMinutes(work.content_html)
+  const readingMinutes = !work.category?.supports_chapters
+    ? work.reading_minutes ??
+      (work.content_html.trim().length > 0
+        ? estimateReadingMinutes(work.content_html)
+        : null)
     : null;
   const year = new Date(work.published_at ?? work.created_at).getFullYear();
   const genreColor = getGenreColor(work.category?.slug);

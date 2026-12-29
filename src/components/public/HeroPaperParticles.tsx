@@ -1,6 +1,7 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
+import { useActiveVisibility } from "@/lib/use-active-visibility";
 
 interface ParticleSpec {
   id: number;
@@ -31,9 +32,14 @@ const PARTICLES: ParticleSpec[] = [
 ];
 
 export function HeroPaperParticles() {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const isActive = useActiveVisibility(containerRef);
+
   return (
     <div
+      ref={containerRef}
       aria-hidden="true"
+      data-anim-paused={isActive ? undefined : "true"}
       style={{ contain: "layout style paint" }}
       className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
     >

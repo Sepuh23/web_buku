@@ -7,10 +7,10 @@ import { loginAdminAction, type LoginResult } from "@/actions/auth";
 const initialState: LoginResult = {};
 
 export function LoginForm({
-  isSupabaseConfigured,
+  isAuthConfigured,
   unauthorizedNotice,
 }: {
-  isSupabaseConfigured: boolean;
+  isAuthConfigured: boolean;
   unauthorizedNotice: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(
@@ -20,14 +20,16 @@ export function LoginForm({
 
   return (
     <form action={formAction} className="space-y-5">
-      {!isSupabaseConfigured && (
+      {!isAuthConfigured && (
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 leading-relaxed">
-          <p className="font-semibold mb-1">Konfigurasi Supabase Belum Terhubung</p>
+          <p className="font-semibold mb-1">
+            Konfigurasi Akun Admin Belum Lengkap
+          </p>
           <p>
-            Salin <code className="font-mono bg-amber-100 px-1 rounded">.env.example</code>{" "}
-            menjadi <code className="font-mono bg-amber-100 px-1 rounded">.env.local</code>,
-            isi <code className="font-mono bg-amber-100 px-1 rounded">NEXT_PUBLIC_SUPABASE_URL</code>{" "}
-            dan <code className="font-mono bg-amber-100 px-1 rounded">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>,
+            Pastikan <code className="font-mono bg-amber-100 px-1 rounded">ADMIN_EMAIL</code>,{" "}
+            <code className="font-mono bg-amber-100 px-1 rounded">ADMIN_PASSWORD_HASH</code>,{" "}
+            dan <code className="font-mono bg-amber-100 px-1 rounded">SESSION_SECRET</code>{" "}
+            telah diisi di <code className="font-mono bg-amber-100 px-1 rounded">.env.local</code>,
             lalu jalankan ulang server.
           </p>
         </div>
@@ -65,8 +67,8 @@ export function LoginForm({
             type="email"
             autoComplete="email"
             required
-            placeholder="nama@email.com"
-            className="w-full rounded-xl border border-border-strong bg-cream/60 pl-10 pr-4 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-terracotta/30 focus:border-terracotta"
+            placeholder="admin@sukacerita.farelaja231.my.id"
+            className="w-full rounded-xl border border-border-strong bg-cream/60 pl-10 pr-4 py-2.5 text-base sm:text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-terracotta/30 focus:border-terracotta"
           />
         </div>
       </div>
@@ -87,7 +89,7 @@ export function LoginForm({
             autoComplete="current-password"
             required
             placeholder="Masukkan kata sandi"
-            className="w-full rounded-xl border border-border-strong bg-cream/60 pl-10 pr-4 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-terracotta/30 focus:border-terracotta"
+            className="w-full rounded-xl border border-border-strong bg-cream/60 pl-10 pr-4 py-2.5 text-base sm:text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-terracotta/30 focus:border-terracotta"
           />
         </div>
       </div>

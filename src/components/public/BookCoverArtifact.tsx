@@ -19,7 +19,7 @@ export interface BookCoverArtifactProps {
 }
 
 /**
- * Sampul buku cetak solid 100% opak untuk karya asli dari Supabase.
+ * Sampul buku cetak solid 100% opak untuk karya asli dari database.
  * Mendukung layoutId opsional untuk animasi morphing Katalog → Detail Karya.
  */
 export function BookCoverArtifact({

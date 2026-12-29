@@ -264,14 +264,18 @@ export function LatestEditorialSection({
                     )}
                   </span>
                   {!leadWork.category?.supports_chapters &&
-                    leadWork.content_html.trim().length > 0 && (
+                    (leadWork.reading_minutes ??
+                      (leadWork.content_html.trim().length > 0
+                        ? estimateReadingMinutes(leadWork.content_html)
+                        : null)) && (
                       <>
                         <span aria-hidden="true" className="text-border-strong">
                           ·
                         </span>
                         <span className="text-ink-muted">
-                          {estimateReadingMinutes(leadWork.content_html)} menit
-                          baca
+                          {leadWork.reading_minutes ??
+                            estimateReadingMinutes(leadWork.content_html)}{" "}
+                          menit baca
                         </span>
                       </>
                     )}

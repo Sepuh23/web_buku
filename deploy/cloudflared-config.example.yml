@@ -1,0 +1,13 @@
+# Contoh konfigurasi Cloudflare Tunnel (cloudflared) untuk Suka Cerita
+# Salin ke ~/.cloudflared/config.yml dan ganti <TUNNEL-UUID> dengan ID tunnel Anda.
+
+tunnel: <TUNNEL-UUID>
+credentials-file: /home/kouki/.cloudflared/<TUNNEL-UUID>.json
+
+ingress:
+  - hostname: sukacerita.farelaja231.my.id
+    service: http://127.0.0.1:3500
+    originRequest:
+      httpHostHeader: sukacerita.farelaja231.my.id
+      noTLSVerify: true
+  - service: http_status:404

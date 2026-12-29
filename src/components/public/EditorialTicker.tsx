@@ -10,6 +10,7 @@ import {
   useTransform,
   useVelocity,
 } from "framer-motion";
+import { useActiveVisibility } from "@/lib/use-active-visibility";
 
 const ITEMS = [
   "Setiap cerita menyimpan ruang pulang sendiri.",
@@ -19,8 +20,13 @@ const ITEMS = [
   "Kata-kata untuk dibaca tanpa tergesa.",
 ];
 
-function DesktopVelocityTrack() {
+function DesktopVelocityTrack({ isActive }: { isActive: boolean }) {
   const pausedRef = useRef(false);
+  const activeRef = useRef(isActive);
+  useEffect(() => {
+    activeRef.current = isActive;
+  }, [isActive]);
+
   const baseX = useMotionValue(0);
   const { scrollY } = useScroll();
   const scrollVelocity = useVelocity(scrollY);
@@ -36,9 +42,11 @@ function DesktopVelocityTrack() {
   const xPercent = useTransform(baseX, (v) => `${v}%`);
 
   useAnimationFrame((_time, delta) => {
-    if (pausedRef.current) return;
+    // Berhenti penuh saat off-screen, tab tidak aktif, atau sedang di-hover
+    if (!activeRef.current || pausedRef.current) return;
+    const clampedDelta = Math.min(delta, 48);
     const boost = Math.min(3, Math.abs(velocityBoost.get()));
-    const step = (1.85 + boost * 1.15) * (delta / 1000);
+    const step = (1.85 + boost * 1.15) * (clampedDelta / 1000);
     let next = baseX.get() - step;
     if (next <= -50) {
       next += 50;
@@ -89,8 +97,11 @@ function DesktopVelocityTrack() {
  * Editorial Marquee Hybrid:
  * - Di HP (< md) atau reduced-motion: CSS translate3d murni konstan (0 beban JS per frame).
  * - Di Desktop (>= md): Scroll-velocity marquee responsif via Framer Motion.
+ * - Otomatis paused saat keluar viewport atau saat tab tidak aktif.
  */
 export function EditorialTicker() {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const isActive = useActiveVisibility(containerRef);
   const [useDesktopVelocity, setUseDesktopVelocity] = useState(false);
 
   useEffect(() => {
@@ -110,11 +121,13 @@ export function EditorialTicker() {
 
   return (
     <div
+      ref={containerRef}
       aria-label="Catatan edisi"
+      data-anim-paused={isActive ? undefined : "true"}
       className="ticker-container relative w-full max-w-full overflow-hidden border-y border-border-warm bg-band py-2.5 sm:py-3 select-none"
     >
       {useDesktopVelocity ? (
-        <DesktopVelocityTrack />
+        <DesktopVelocityTrack isActive={isActive} />
       ) : (
         <div className="animate-colophon-ticker">
           {[0, 1].map((loop) => (

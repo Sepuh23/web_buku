@@ -2,7 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAdminAction } from "@/lib/supabase/admin-auth";
+import { requireAdmin } from "@/lib/auth";
+import {
+  deleteCategoryRecord,
+  deleteGenreRecord,
+  deleteTagRecord,
+  isSqliteForeignKeyError,
+  isSqliteUniqueError,
+  saveCategoryRecord,
+  saveGenreRecord,
+  saveTagRecord,
+} from "@/lib/repository";
 import { sanitizePlainText } from "@/lib/sanitize";
 import { slugify } from "@/lib/slug";
 import type { ActionResponse } from "./works";
@@ -33,7 +43,7 @@ export async function saveCategoryAction(
   input: z.infer<typeof categorySchema>
 ): Promise<ActionResponse> {
   try {
-    const { supabase } = await requireAdminAction();
+    await requireAdmin();
     const parsed = categorySchema.safeParse(input);
     if (!parsed.success) {
       return {
@@ -46,35 +56,21 @@ export async function saveCategoryAction(
     const slug = slugify(v.slug && v.slug.length > 0 ? v.slug : name);
     const description = sanitizePlainText(v.description, 400);
 
-    const { error } = v.id
-      ? await supabase
-          .from("categories")
-          .update({
-            name,
-            slug,
-            description,
-            supports_chapters: v.supports_chapters,
-            sort_order: v.sort_order,
-          })
-          .eq("id", v.id)
-      : await supabase.from("categories").insert({
-          name,
-          slug,
-          description,
-          supports_chapters: v.supports_chapters,
-          sort_order: v.sort_order,
-        });
-
-    if (error) {
-      if (error.code === "23505") {
-        return { ok: false, error: "Nama atau slug kategori sudah ada." };
-      }
-      return { ok: false, error: error.message };
-    }
+    saveCategoryRecord({
+      id: v.id,
+      name,
+      slug,
+      description,
+      supports_chapters: v.supports_chapters,
+      sort_order: v.sort_order,
+    });
 
     revalidateTaxonomy();
     return { ok: true };
   } catch (err) {
+    if (isSqliteUniqueError(err)) {
+      return { ok: false, error: "Nama atau slug kategori sudah ada." };
+    }
     return {
       ok: false,
       error: err instanceof Error ? err.message : "Gagal menyimpan kategori.",
@@ -84,21 +80,18 @@ export async function saveCategoryAction(
 
 export async function deleteCategoryAction(id: string): Promise<ActionResponse> {
   try {
-    const { supabase } = await requireAdminAction();
-    const { error } = await supabase.from("categories").delete().eq("id", id);
-    if (error) {
-      if (error.code === "23503") {
-        return {
-          ok: false,
-          error:
-            "Kategori ini masih digunakan oleh satu atau lebih karya. Pindahkan kategorinya dulu sebelum menghapus.",
-        };
-      }
-      return { ok: false, error: error.message };
-    }
+    await requireAdmin();
+    deleteCategoryRecord(id);
     revalidateTaxonomy();
     return { ok: true };
   } catch (err) {
+    if (isSqliteForeignKeyError(err)) {
+      return {
+        ok: false,
+        error:
+          "Kategori ini masih digunakan oleh satu atau lebih karya. Pindahkan kategorinya dulu sebelum menghapus.",
+      };
+    }
     return {
       ok: false,
       error: err instanceof Error ? err.message : "Gagal menghapus kategori.",
@@ -110,7 +103,7 @@ export async function saveGenreAction(
   input: z.infer<typeof simpleTermSchema>
 ): Promise<ActionResponse> {
   try {
-    const { supabase } = await requireAdminAction();
+    await requireAdmin();
     const parsed = simpleTermSchema.safeParse(input);
     if (!parsed.success) {
       return {
@@ -123,20 +116,18 @@ export async function saveGenreAction(
       parsed.data.slug && parsed.data.slug.length > 0 ? parsed.data.slug : name
     );
 
-    const { error } = parsed.data.id
-      ? await supabase.from("genres").update({ name, slug }).eq("id", parsed.data.id)
-      : await supabase.from("genres").insert({ name, slug });
-
-    if (error) {
-      if (error.code === "23505") {
-        return { ok: false, error: "Nama atau slug genre sudah ada." };
-      }
-      return { ok: false, error: error.message };
-    }
+    saveGenreRecord({
+      id: parsed.data.id,
+      name,
+      slug,
+    });
 
     revalidateTaxonomy();
     return { ok: true };
   } catch (err) {
+    if (isSqliteUniqueError(err)) {
+      return { ok: false, error: "Nama atau slug genre sudah ada." };
+    }
     return {
       ok: false,
       error: err instanceof Error ? err.message : "Gagal menyimpan genre.",
@@ -146,9 +137,8 @@ export async function saveGenreAction(
 
 export async function deleteGenreAction(id: string): Promise<ActionResponse> {
   try {
-    const { supabase } = await requireAdminAction();
-    const { error } = await supabase.from("genres").delete().eq("id", id);
-    if (error) return { ok: false, error: error.message };
+    await requireAdmin();
+    deleteGenreRecord(id);
     revalidateTaxonomy();
     return { ok: true };
   } catch (err) {
@@ -163,7 +153,7 @@ export async function saveTagAction(
   input: z.infer<typeof simpleTermSchema>
 ): Promise<ActionResponse> {
   try {
-    const { supabase } = await requireAdminAction();
+    await requireAdmin();
     const parsed = simpleTermSchema.safeParse(input);
     if (!parsed.success) {
       return {
@@ -176,20 +166,18 @@ export async function saveTagAction(
       parsed.data.slug && parsed.data.slug.length > 0 ? parsed.data.slug : name
     );
 
-    const { error } = parsed.data.id
-      ? await supabase.from("tags").update({ name, slug }).eq("id", parsed.data.id)
-      : await supabase.from("tags").insert({ name, slug });
-
-    if (error) {
-      if (error.code === "23505") {
-        return { ok: false, error: "Nama atau slug tag sudah ada." };
-      }
-      return { ok: false, error: error.message };
-    }
+    saveTagRecord({
+      id: parsed.data.id,
+      name,
+      slug,
+    });
 
     revalidateTaxonomy();
     return { ok: true };
   } catch (err) {
+    if (isSqliteUniqueError(err)) {
+      return { ok: false, error: "Nama atau slug tag sudah ada." };
+    }
     return {
       ok: false,
       error: err instanceof Error ? err.message : "Gagal menyimpan tag.",
@@ -199,9 +187,8 @@ export async function saveTagAction(
 
 export async function deleteTagAction(id: string): Promise<ActionResponse> {
   try {
-    const { supabase } = await requireAdminAction();
-    const { error } = await supabase.from("tags").delete().eq("id", id);
-    if (error) return { ok: false, error: error.message };
+    await requireAdmin();
+    deleteTagRecord(id);
     revalidateTaxonomy();
     return { ok: true };
   } catch (err) {

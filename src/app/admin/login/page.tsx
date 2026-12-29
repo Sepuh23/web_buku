@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BookMarked, ArrowLeft } from "lucide-react";
-import { getAdminSession } from "@/lib/supabase/admin-auth";
-import { getSupabaseEnv } from "@/lib/supabase/env";
+import { getSession, isAuthConfigured } from "@/lib/auth";
 import { LoginForm } from "@/components/admin/LoginForm";
 
 export const metadata = {
@@ -16,13 +15,13 @@ export default async function AdminLoginPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const session = await getAdminSession();
+  const session = await getSession();
   if (session) {
     redirect("/admin");
   }
 
   const params = await searchParams;
-  const { isConfigured } = getSupabaseEnv();
+  const authReady = isAuthConfigured();
 
   return (
     <main className="min-h-screen bg-cream flex flex-col items-center justify-center px-4 py-12">
@@ -54,7 +53,7 @@ export default async function AdminLoginPage({
           </div>
 
           <LoginForm
-            isSupabaseConfigured={isConfigured}
+            isAuthConfigured={authReady}
             unauthorizedNotice={params.error === "unauthorized"}
           />
         </div>

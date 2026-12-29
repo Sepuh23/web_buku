@@ -2,7 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  createSession,
+  destroySession,
+  verifyAdminCredentials,
+} from "@/lib/auth";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Format email tidak valid."),
@@ -28,47 +32,22 @@ export async function loginAdminAction(
     };
   }
 
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) {
+  const verified = await verifyAdminCredentials(
+    parsed.data.email,
+    parsed.data.password
+  );
+
+  if (!verified.ok || !verified.email) {
     return {
-      error:
-        "Supabase belum dikonfigurasi. Isi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY di .env.local terlebih dahulu.",
+      error: verified.error ?? "Email atau kata sandi salah.",
     };
   }
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
-    password: parsed.data.password,
-  });
-
-  if (error || !data.user) {
-    return {
-      error: "Email atau kata sandi salah. Pastikan akun pemilik sudah dibuat di Supabase Auth.",
-    };
-  }
-
-  // Verifikasi bahwa pengguna yang masuk benar-benar pemilik di tabel admin_users
-  const { data: adminRow, error: adminErr } = await supabase
-    .from("admin_users")
-    .select("user_id")
-    .eq("user_id", data.user.id)
-    .maybeSingle();
-
-  if (adminErr || !adminRow) {
-    await supabase.auth.signOut();
-    return {
-      error:
-        "Akun ini tidak terdaftar sebagai admin pemilik. Pastikan user_id telah ditambahkan ke tabel public.admin_users.",
-    };
-  }
-
+  await createSession(verified.email);
   redirect("/admin");
 }
 
 export async function logoutAdminAction() {
-  const supabase = await createServerSupabaseClient();
-  if (supabase) {
-    await supabase.auth.signOut();
-  }
+  await destroySession();
   redirect("/admin/login");
 }

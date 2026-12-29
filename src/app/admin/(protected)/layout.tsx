@@ -1,4 +1,4 @@
-import { requireAdminPage } from "@/lib/supabase/admin-auth";
+import { requireAdminPage } from "@/lib/auth";
 import { getAdminDashboardStats } from "@/lib/queries/admin-queries";
 import { AdminShell } from "@/components/admin/AdminShell";
 

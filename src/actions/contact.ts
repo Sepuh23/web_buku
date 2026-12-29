@@ -2,8 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { requireAdminAction } from "@/lib/supabase/admin-auth";
+import { requireAdmin } from "@/lib/auth";
+import {
+  deleteContactMessageRecord,
+  insertContactMessage,
+  toggleContactMessageReadRecord,
+} from "@/lib/repository";
 import { sanitizePlainText } from "@/lib/sanitize";
 import type { ActionResponse } from "./works";
 
@@ -25,32 +29,23 @@ export async function submitContactMessageAction(
     };
   }
 
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) {
-    return {
-      ok: false,
-      error: "Layanan pesan belum tersambung ke Supabase.",
-    };
-  }
+  try {
+    insertContactMessage({
+      name: sanitizePlainText(parsed.data.name, 120),
+      email: sanitizePlainText(parsed.data.email, 200),
+      subject: sanitizePlainText(parsed.data.subject, 200),
+      message: sanitizePlainText(parsed.data.message, 5000),
+    });
 
-  const { error } = await supabase.from("contact_messages").insert({
-    name: sanitizePlainText(parsed.data.name, 120),
-    email: sanitizePlainText(parsed.data.email, 200),
-    subject: sanitizePlainText(parsed.data.subject, 200),
-    message: sanitizePlainText(parsed.data.message, 5000),
-    is_read: false,
-  });
-
-  if (error) {
+    revalidatePath("/admin");
+    revalidatePath("/admin/pesan");
+    return { ok: true };
+  } catch {
     return {
       ok: false,
       error: "Gagal mengirim pesan. Silakan coba beberapa saat lagi.",
     };
   }
-
-  revalidatePath("/admin");
-  revalidatePath("/admin/pesan");
-  return { ok: true };
 }
 
 export async function toggleContactMessageReadAction(
@@ -58,20 +53,16 @@ export async function toggleContactMessageReadAction(
   isRead: boolean
 ): Promise<ActionResponse> {
   try {
-    const { supabase } = await requireAdminAction();
-    const { error } = await supabase
-      .from("contact_messages")
-      .update({ is_read: isRead })
-      .eq("id", id);
-
-    if (error) return { ok: false, error: error.message };
+    await requireAdmin();
+    toggleContactMessageReadRecord(id, isRead);
     revalidatePath("/admin");
     revalidatePath("/admin/pesan");
     return { ok: true };
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Gagal memperbarui status pesan.",
+      error:
+        err instanceof Error ? err.message : "Gagal memperbarui status pesan.",
     };
   }
 }
@@ -80,13 +71,8 @@ export async function deleteContactMessageAction(
   id: string
 ): Promise<ActionResponse> {
   try {
-    const { supabase } = await requireAdminAction();
-    const { error } = await supabase
-      .from("contact_messages")
-      .delete()
-      .eq("id", id);
-
-    if (error) return { ok: false, error: error.message };
+    await requireAdmin();
+    deleteContactMessageRecord(id);
     revalidatePath("/admin");
     revalidatePath("/admin/pesan");
     return { ok: true };

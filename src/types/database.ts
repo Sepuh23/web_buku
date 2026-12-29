@@ -62,6 +62,7 @@ export interface WorkWithRelations extends Work {
   genres: Genre[];
   tags: Tag[];
   chapters_count?: number;
+  reading_minutes?: number | null;
 }
 
 export interface SocialLink {

@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAdminAction } from "@/lib/supabase/admin-auth";
+import { requireAdmin } from "@/lib/auth";
+import { saveSiteSettingsRecord } from "@/lib/repository";
+import { isValidMediaUrl } from "@/lib/uploads";
 import { sanitizePlainText, sanitizeRichHtml } from "@/lib/sanitize";
 import type { ActionResponse } from "./works";
 
@@ -22,7 +24,12 @@ const socialLinkSchema = z.object({
 const settingsSchema = z.object({
   site_name: z.string().trim().min(1, "Nama situs wajib diisi.").max(120),
   author_name: z.string().trim().min(1, "Nama penulis wajib diisi.").max(120),
-  logo_url: z.string().trim().url().nullable().or(z.literal("")).optional(),
+  logo_url: z
+    .string()
+    .trim()
+    .nullable()
+    .optional()
+    .refine((val) => isValidMediaUrl(val), "URL logo tidak valid."),
   hero_eyebrow: z.string().trim().max(120).default(""),
   hero_title: z.string().trim().min(1, "Judul hero wajib diisi.").max(180),
   hero_subtitle: z.string().trim().max(600).default(""),
@@ -32,10 +39,9 @@ const settingsSchema = z.object({
   about_photo_url: z
     .string()
     .trim()
-    .url()
     .nullable()
-    .or(z.literal(""))
-    .optional(),
+    .optional()
+    .refine((val) => isValidMediaUrl(val), "URL foto penulis tidak valid."),
   contact_title: z.string().trim().min(1).max(160),
   contact_intro: z.string().max(1500).default(""),
   contact_email: z
@@ -54,7 +60,7 @@ export async function saveSiteSettingsAction(
   input: SettingsPayloadInput
 ): Promise<ActionResponse> {
   try {
-    const { supabase } = await requireAdminAction();
+    await requireAdmin();
     const parsed = settingsSchema.safeParse(input);
 
     if (!parsed.success) {
@@ -66,11 +72,11 @@ export async function saveSiteSettingsAction(
     }
 
     const v = parsed.data;
-    const payload = {
-      id: 1,
+    saveSiteSettingsRecord({
       site_name: sanitizePlainText(v.site_name, 120),
       author_name: sanitizePlainText(v.author_name, 120),
-      logo_url: v.logo_url && v.logo_url.trim().length > 0 ? v.logo_url.trim() : null,
+      logo_url:
+        v.logo_url && v.logo_url.trim().length > 0 ? v.logo_url.trim() : null,
       hero_eyebrow: sanitizePlainText(v.hero_eyebrow, 120),
       hero_title: sanitizePlainText(v.hero_title, 180),
       hero_subtitle: sanitizePlainText(v.hero_subtitle, 600),
@@ -90,15 +96,7 @@ export async function saveSiteSettingsAction(
         url: s.url.trim(),
       })),
       footer_note: sanitizePlainText(v.footer_note, 400),
-    };
-
-    const { error } = await supabase
-      .from("site_settings")
-      .upsert(payload, { onConflict: "id" });
-
-    if (error) {
-      return { ok: false, error: error.message };
-    }
+    });
 
     revalidatePath("/");
     revalidatePath("/tentang");

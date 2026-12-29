@@ -40,13 +40,27 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+  "https://sukacerita.farelaja231.my.id";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Suka Cerita — Ahmad Farel",
     template: "%s | Suka Cerita",
   },
   description:
     "Katalog dan ruang baca online untuk cerpen, novel, puisi, dan buku karya Ahmad Farel.",
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    url: SITE_URL,
+    siteName: "Suka Cerita",
+    title: "Suka Cerita — Ahmad Farel",
+    description:
+      "Katalog dan ruang baca online untuk cerpen, novel, puisi, dan buku karya Ahmad Farel.",
+  },
 };
 
 const THEME_PREPAINT_SCRIPT = `(function(){try{if(localStorage.getItem('suka_cerita_site_theme_v1')==='night'){document.documentElement.setAttribute('data-theme','night');}}catch(e){}})();`;

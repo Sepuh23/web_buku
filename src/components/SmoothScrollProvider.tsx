@@ -5,11 +5,12 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import Lenis from "lenis";
+import type Lenis from "lenis";
 
 interface SmoothScrollContextValue {
   stop: () => void;
@@ -45,6 +46,7 @@ export function useSmoothScroll() {
 
 export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   const lenisRef = useRef<Lenis | null>(null);
+  const overlayOpenRef = useRef(false);
   const [isOverlayOpen, setIsOverlayOpen] = useState(false);
 
   useEffect(() => {
@@ -53,39 +55,94 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
     ).matches;
     const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
 
-    // Nonaktifkan Lenis pada prefers-reduced-motion maupun perangkat sentuh murni (HP/tablet)
-    // agar HP menggunakan native inertial scroll 60-120Hz tanpa konflik snap-x atau swipe!
+    // 0 byte Lenis di HP/tablet (pointer: coarse) dan saat prefers-reduced-motion aktif:
+    // biarkan native inertial scroll 60-120Hz berjalan murni tanpa download modul Lenis!
     if (prefersReduced || isCoarsePointer) {
       return;
     }
 
-    const lenis = new Lenis({
-      lerp: 0.09,
-      smoothWheel: true,
-      syncTouch: false,
-      autoRaf: true,
-    });
-    lenisRef.current = lenis;
+    let cancelled = false;
+    let cleanupListeners: (() => void) | null = null;
 
-    const handleAnchorClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      const anchor = target?.closest('a[href^="#"]') as HTMLAnchorElement | null;
-      if (!anchor) return;
-      const hash = anchor.getAttribute("href");
-      if (!hash || hash === "#") return;
-      const el = document.querySelector(hash);
-      if (el instanceof HTMLElement) {
-        e.preventDefault();
-        lenis.scrollTo(el, { offset: -72 });
+    const initLenis = async () => {
+      try {
+        const { default: LenisCtor } = await import("lenis");
+        if (cancelled) return;
+
+        const lenis = new LenisCtor({
+          lerp: 0.09,
+          smoothWheel: true,
+          syncTouch: false,
+          autoRaf: true,
+        });
+        lenisRef.current = lenis;
+
+        if (overlayOpenRef.current || document.hidden) {
+          lenis.stop();
+        }
+
+        const handleAnchorClick = (e: MouseEvent) => {
+          const target = e.target as HTMLElement | null;
+          const anchor = target?.closest(
+            'a[href^="#"]'
+          ) as HTMLAnchorElement | null;
+          if (!anchor) return;
+          const hash = anchor.getAttribute("href");
+          if (!hash || hash === "#") return;
+          const el = document.querySelector(hash);
+          if (el instanceof HTMLElement) {
+            e.preventDefault();
+            lenis.scrollTo(el, { offset: -72 });
+          }
+        };
+
+        const handleVisibility = () => {
+          if (document.hidden) {
+            lenis.stop();
+          } else if (!overlayOpenRef.current) {
+            lenis.start();
+          }
+        };
+
+        document.addEventListener("click", handleAnchorClick);
+        document.addEventListener("visibilitychange", handleVisibility);
+
+        cleanupListeners = () => {
+          document.removeEventListener("click", handleAnchorClick);
+          document.removeEventListener("visibilitychange", handleVisibility);
+          lenis.destroy();
+          lenisRef.current = null;
+        };
+      } catch {
+        // Fallback aman ke native scroll
       }
     };
 
-    document.addEventListener("click", handleAnchorClick);
+    // Muat Lenis secara idle setelah first paint agar tidak memblokir LCP/TBT
+    let idleId: number | null = null;
+    let timeoutId: number | null = null;
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(
+        () => {
+          void initLenis();
+        },
+        { timeout: 600 }
+      );
+    } else {
+      timeoutId = window.setTimeout(() => {
+        void initLenis();
+      }, 160);
+    }
 
     return () => {
-      document.removeEventListener("click", handleAnchorClick);
-      lenis.destroy();
-      lenisRef.current = null;
+      cancelled = true;
+      if (idleId !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+      }
+      cleanupListeners?.();
     };
   }, []);
 
@@ -94,10 +151,13 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const start = useCallback(() => {
-    lenisRef.current?.start();
+    if (!document.hidden) {
+      lenisRef.current?.start();
+    }
   }, []);
 
   const setOverlayOpen = useCallback((open: boolean) => {
+    overlayOpenRef.current = open;
     setIsOverlayOpen(open);
   }, []);
 
@@ -132,10 +192,13 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  const contextValue = useMemo(
+    () => ({ stop, start, isOverlayOpen, setOverlayOpen, scrollTo }),
+    [stop, start, isOverlayOpen, setOverlayOpen, scrollTo]
+  );
+
   return (
-    <SmoothScrollContext.Provider
-      value={{ stop, start, isOverlayOpen, setOverlayOpen, scrollTo }}
-    >
+    <SmoothScrollContext.Provider value={contextValue}>
       {children}
     </SmoothScrollContext.Provider>
   );

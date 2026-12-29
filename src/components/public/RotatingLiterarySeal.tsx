@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { triggerMicroHaptic } from "@/lib/haptics";
+import { useActiveVisibility } from "@/lib/use-active-visibility";
 
 export function RotatingLiterarySeal({
   className = "w-20 h-20 sm:w-24 sm:h-24",
@@ -11,6 +12,8 @@ export function RotatingLiterarySeal({
 }) {
   const uid = useId().replace(/:/g, "");
   const circleId = `seal-path-${uid}`;
+  const btnRef = useRef<HTMLButtonElement | null>(null);
+  const isActive = useActiveVisibility(btnRef);
   const [spinSteps, setSpinSteps] = useState(0);
 
   function handleStampTap() {
@@ -20,16 +23,18 @@ export function RotatingLiterarySeal({
 
   return (
     <motion.button
+      ref={btnRef}
       type="button"
       onClick={handleStampTap}
       whileTap={{ scale: 0.9 }}
       animate={{ rotate: spinSteps * 90 }}
       transition={{ type: "spring", stiffness: 260, damping: 20 }}
+      data-anim-paused={isActive ? undefined : "true"}
       aria-label="Putar stempel edisi perdana Suka Cerita"
       title="Ketuk stempel edisi"
       className={`relative select-none text-ink/65 hover:text-terracotta transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta rounded-full ${className}`}
     >
-      {/* Teks lingkar berputar 24 detik di elemen terpisah dari motion.button! */}
+      {/* Teks lingkar berputar 24 detik di elemen terpisah dari motion.button; otomatis paused saat offscreen/hidden */}
       <svg
         viewBox="0 0 120 120"
         className="w-full h-full seal-spin-slow"

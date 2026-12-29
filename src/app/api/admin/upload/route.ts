@@ -1,5 +1,9 @@
+import crypto from "crypto";
+import fs from "fs/promises";
+import path from "path";
 import { NextResponse } from "next/server";
-import { requireAdminAction } from "@/lib/supabase/admin-auth";
+import { requireAdmin } from "@/lib/auth";
+import { ensureUploadsDir } from "@/lib/uploads";
 
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_BUCKETS = new Set(["covers", "site-assets"]);
@@ -14,7 +18,7 @@ const ALLOWED_MIMES: Record<string, string[]> = {
   ],
 };
 
-function extensionForMime(mime: string): string {
+function extensionForMime(mime: string): string | null {
   switch (mime) {
     case "image/jpeg":
       return "jpg";
@@ -27,20 +31,20 @@ function extensionForMime(mime: string): string {
     case "image/svg+xml":
       return "svg";
     default:
-      return "bin";
+      return null;
   }
 }
 
 export async function POST(request: Request) {
   try {
-    const { supabase } = await requireAdminAction();
+    await requireAdmin();
     const formData = await request.formData();
     const file = formData.get("file");
     const bucketRaw = String(formData.get("bucket") ?? "covers");
 
     if (!ALLOWED_BUCKETS.has(bucketRaw)) {
       return NextResponse.json(
-        { error: "Bucket penyimpanan tidak valid." },
+        { error: "Kategori penyimpanan tidak valid." },
         { status: 400 }
       );
     }
@@ -68,38 +72,41 @@ export async function POST(request: Request) {
     }
 
     const ext = extensionForMime(file.type);
-    const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
-    const arrayBuffer = await file.arrayBuffer();
-
-    const { error: uploadError } = await supabase.storage
-      .from(bucketRaw)
-      .upload(filename, arrayBuffer, {
-        contentType: file.type,
-        cacheControl: "3600",
-        upsert: false,
-      });
-
-    if (uploadError) {
+    if (!ext) {
       return NextResponse.json(
-        { error: `Gagal mengunggah gambar: ${uploadError.message}` },
-        { status: 500 }
+        { error: "Format gambar tidak didukung." },
+        { status: 400 }
       );
     }
 
-    const { data: publicUrlData } = supabase.storage
-      .from(bucketRaw)
-      .getPublicUrl(filename);
+    const buffer = Buffer.from(await file.arrayBuffer());
+
+    // Tolak SVG berbahaya yang mengandung script/event handler
+    if (ext === "svg") {
+      const text = buffer.toString("utf8");
+      if (/<script[\s>]|on\w+\s*=|javascript:/i.test(text)) {
+        return NextResponse.json(
+          { error: "Berkas SVG tidak aman dan ditolak." },
+          { status: 400 }
+        );
+      }
+    }
+
+    const uploadsDir = ensureUploadsDir();
+    const filename = `${crypto.randomUUID()}.${ext}`;
+    const fullPath = path.join(uploadsDir, filename);
+
+    await fs.writeFile(fullPath, buffer);
 
     return NextResponse.json({
-      url: publicUrlData.publicUrl,
+      url: `/api/uploads/${filename}`,
       path: filename,
     });
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Gagal memproses unggahan.";
-    const status = message.includes("Akses ditolak") || message.includes("Sesi")
-      ? 401
-      : 500;
+    const status =
+      message.includes("Akses ditolak") || message.includes("Sesi") ? 401 : 500;
     return NextResponse.json({ error: message }, { status });
   }
 }
