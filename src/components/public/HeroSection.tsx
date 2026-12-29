@@ -134,10 +134,10 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
                   >
                     <motion.span
                       className="inline-block"
-                      initial={{ y: 16, opacity: 0.99 }}
-                      animate={{ y: 0, opacity: 1 }}
+                      initial={{ y: 14 }}
+                      animate={{ y: 0 }}
                       transition={{
-                        duration: 0.55,
+                        duration: 0.52,
                         delay: idx * 0.07,
                         ease: [0.22, 1, 0.36, 1],
                       }}
@@ -149,8 +149,8 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
               </h1>
 
               <motion.p
-                initial={{ opacity: 0.99, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={{ y: 10 }}
+                animate={{ y: 0 }}
                 transition={{
                   duration: 0.45,
                   delay: 0.14,
@@ -163,8 +163,8 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
             </div>
 
             <motion.p
-              initial={{ opacity: 0.99, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ y: 10 }}
+              animate={{ y: 0 }}
               transition={{
                 duration: 0.45,
                 delay: 0.22,
@@ -177,8 +177,8 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
 
             {/* CTA ramah jempol + Seal interaktif */}
             <motion.div
-              initial={{ opacity: 0.99, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ y: 10 }}
+              animate={{ y: 0 }}
               transition={{
                 duration: 0.45,
                 delay: 0.3,

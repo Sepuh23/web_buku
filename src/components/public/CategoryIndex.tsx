@@ -124,13 +124,13 @@ export function CategoryIndex({
       className="relative py-14 sm:py-18 lg:py-22 bg-cream"
     >
       <div className="site-container">
-        {/* Header Section — terbuka dari mask */}
+        {/* Header Section — fail-open (tidak pernah sembunyi di opacity: 0) */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6">
           <div className="space-y-2">
             <motion.p
-              initial={{ opacity: 0, y: 8 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
+              initial={{ y: 8 }}
+              whileInView={{ y: 0 }}
+              viewport={{ once: true, amount: "some" }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               className="editorial-meta text-terracotta"
             >
@@ -138,10 +138,10 @@ export function CategoryIndex({
             </motion.p>
             <div className="overflow-hidden">
               <motion.h2
-                initial={{ y: "100%", opacity: 0 }}
-                whileInView={{ y: "0%", opacity: 1 }}
-                viewport={{ once: true, amount: 0.3 }}
-                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                initial={{ y: 14 }}
+                whileInView={{ y: 0 }}
+                viewport={{ once: true, amount: "some" }}
+                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
                 className="font-serif text-3xl sm:text-4xl font-semibold text-ink tracking-[-0.015em]"
               >
                 Kategori <span className="italic font-normal">Bacaan</span>
@@ -150,10 +150,10 @@ export function CategoryIndex({
           </div>
 
           <motion.p
-            initial={{ opacity: 0, y: 8 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.48, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ y: 8 }}
+            whileInView={{ y: 0 }}
+            viewport={{ once: true, amount: "some" }}
+            transition={{ duration: 0.48, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
             className="text-xs sm:text-sm text-ink-soft leading-relaxed md:text-right md:max-w-[300px]"
           >
             Telusuri koleksi berdasarkan bentuk tulisan dan ritme membaca.
@@ -182,12 +182,12 @@ export function CategoryIndex({
             return (
               <motion.div
                 key={cat.id}
-                initial={{ opacity: 0, y: 14 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
+                initial={{ y: 12 }}
+                whileInView={{ y: 0 }}
+                viewport={{ once: true, amount: "some" }}
                 transition={{
-                  duration: 0.48,
-                  delay: idx * 0.07,
+                  duration: 0.45,
+                  delay: idx * 0.06,
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 onMouseEnter={() => {

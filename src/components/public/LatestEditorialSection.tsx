@@ -85,30 +85,37 @@ export function FeaturedEditorialBand({
                 onMouseEnter={() => {
                   if (canHover) setHoveredId(work.id);
                 }}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                animate={
-                  canHover
-                    ? {
-                        y: isSpotlight ? -10 : 0,
-                        scale: isSpotlight ? 1.03 : isDimmed ? 0.97 : 1,
-                        opacity: isDimmed ? 0.72 : 1,
-                      }
-                    : undefined
-                }
-                viewport={{ once: true, amount: 0.15 }}
+                initial={{ y: 14 }}
+                whileInView={{ y: 0 }}
+                viewport={{ once: true, amount: "some" }}
                 transition={{
-                  type: "spring",
-                  stiffness: 230,
-                  damping: 26,
-                  delay: hoveredId ? 0 : (idx % 3) * 0.1,
+                  duration: 0.48,
+                  delay: (idx % 3) * 0.08,
+                  ease: [0.22, 1, 0.36, 1],
                 }}
               >
-                <BookCard
-                  work={work}
-                  authorName={authorName}
-                  enableMorph={false}
-                />
+                <motion.div
+                  animate={
+                    canHover
+                      ? {
+                          y: isSpotlight ? -10 : 0,
+                          scale: isSpotlight ? 1.03 : isDimmed ? 0.97 : 1,
+                          opacity: isDimmed ? 0.72 : 1,
+                        }
+                      : undefined
+                  }
+                  transition={{
+                    type: "spring",
+                    stiffness: 230,
+                    damping: 26,
+                  }}
+                >
+                  <BookCard
+                    work={work}
+                    authorName={authorName}
+                    enableMorph={false}
+                  />
+                </motion.div>
               </motion.div>
             );
           })}
@@ -213,10 +220,10 @@ export function LatestEditorialSection({
           <div className="space-y-12 sm:space-y-14">
             {/* Featured Story */}
             <motion.article
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ y: 14 }}
+              whileInView={{ y: 0 }}
+              viewport={{ once: true, amount: "some" }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
               className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center"
             >
               <div className="lg:col-span-5 max-w-[240px] sm:max-w-[290px] mx-auto lg:mx-0 w-full">
@@ -326,26 +333,33 @@ export function LatestEditorialSection({
                         onMouseEnter={() => {
                           if (canHover) setHoveredKey(work.id);
                         }}
-                        initial={{ opacity: 0, y: 18 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        animate={
-                          canHover
-                            ? {
-                                y: isSpot ? -12 : 0,
-                                scale: isSpot ? 1.04 : isDim ? 0.97 : 1,
-                                opacity: isDim ? 0.72 : 1,
-                              }
-                            : undefined
-                        }
-                        viewport={{ once: true, amount: 0.15 }}
+                        initial={{ y: 14 }}
+                        whileInView={{ y: 0 }}
+                        viewport={{ once: true, amount: "some" }}
                         transition={{
-                          type: "spring",
-                          stiffness: 220,
-                          damping: 25,
-                          delay: hoveredKey ? 0 : (idx % 3) * 0.12,
+                          duration: 0.48,
+                          delay: (idx % 3) * 0.08,
+                          ease: [0.22, 1, 0.36, 1],
                         }}
                       >
-                        <BookCard work={work} authorName={authorName} />
+                        <motion.div
+                          animate={
+                            canHover
+                              ? {
+                                  y: isSpot ? -12 : 0,
+                                  scale: isSpot ? 1.04 : isDim ? 0.97 : 1,
+                                  opacity: isDim ? 0.72 : 1,
+                                }
+                              : undefined
+                          }
+                          transition={{
+                            type: "spring",
+                            stiffness: 220,
+                            damping: 25,
+                          }}
+                        >
+                          <BookCard work={work} authorName={authorName} />
+                        </motion.div>
                       </motion.div>
                     );
                   })}
@@ -357,10 +371,10 @@ export function LatestEditorialSection({
           /* Empty State — Interactive Snap-Shelf Mobile + Fokus Tengah + Indikator 01/03 */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 lg:items-center">
             <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ y: 12 }}
+              whileInView={{ y: 0 }}
+              viewport={{ once: true, amount: "some" }}
+              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
               className="lg:col-span-5 space-y-5"
             >
               <ExLibrisMark className="w-20 h-20 sm:w-24 sm:h-24" />
@@ -425,23 +439,14 @@ export function LatestEditorialSection({
                       onMouseEnter={() => {
                         if (canHover) setHoveredKey(item.variant);
                       }}
-                      initial={{ opacity: 0, y: -18, scale: 0.96 }}
-                      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                      animate={
-                        canHover
-                          ? {
-                              y: isSpot ? -12 : 0,
-                              scale: isSpot ? 1.04 : isDim ? 0.97 : 1,
-                              opacity: isDim ? 0.72 : 1,
-                            }
-                          : undefined
-                      }
-                      viewport={{ once: true, amount: 0.15 }}
+                      initial={{ y: -14, scale: 0.97 }}
+                      whileInView={{ y: 0, scale: 1 }}
+                      viewport={{ once: true, amount: "some" }}
                       transition={{
                         type: "spring",
                         stiffness: 220,
                         damping: 24,
-                        delay: hoveredKey ? 0 : idx * 0.12,
+                        delay: idx * 0.12,
                       }}
                       className={`w-[62vw] max-w-[225px] shrink-0 snap-center lg:w-auto lg:max-w-none transition-[transform,opacity] duration-300 lg:transition-none ${
                         isMobileCentered
@@ -449,18 +454,35 @@ export function LatestEditorialSection({
                           : "scale-[0.92] opacity-75 lg:scale-100 lg:opacity-100"
                       }`}
                     >
-                      <TiltBookWrapper>
-                        <Link
-                          href={item.href}
-                          className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta rounded-[3px]"
-                        >
-                          <ComingSoonBookCover
-                            variant={item.variant}
-                            size="md"
-                            authorName={authorName}
-                          />
-                        </Link>
-                      </TiltBookWrapper>
+                      <motion.div
+                        animate={
+                          canHover
+                            ? {
+                                y: isSpot ? -12 : 0,
+                                scale: isSpot ? 1.04 : isDim ? 0.97 : 1,
+                                opacity: isDim ? 0.72 : 1,
+                              }
+                            : undefined
+                        }
+                        transition={{
+                          type: "spring",
+                          stiffness: 220,
+                          damping: 24,
+                        }}
+                      >
+                        <TiltBookWrapper>
+                          <Link
+                            href={item.href}
+                            className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta rounded-[3px]"
+                          >
+                            <ComingSoonBookCover
+                              variant={item.variant}
+                              size="md"
+                              authorName={authorName}
+                            />
+                          </Link>
+                        </TiltBookWrapper>
+                      </motion.div>
                     </motion.div>
                   );
                 })}

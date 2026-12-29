@@ -272,7 +272,7 @@ export function ComingSoonBookCover({
                   strokeOpacity="0.88"
                   initial={{ pathLength: size === "mini" ? 1 : 0 }}
                   whileInView={{ pathLength: 1 }}
-                  viewport={{ once: true, amount: 0.25 }}
+                  viewport={{ once: true, amount: "some" }}
                   transition={{ duration: 0.85, ease }}
                 />
                 <motion.path
@@ -282,7 +282,7 @@ export function ComingSoonBookCover({
                   strokeOpacity="0.62"
                   initial={{ pathLength: size === "mini" ? 1 : 0 }}
                   whileInView={{ pathLength: 1 }}
-                  viewport={{ once: true, amount: 0.25 }}
+                  viewport={{ once: true, amount: "some" }}
                   transition={{ duration: 0.85, delay: 0.14, ease }}
                 />
                 <motion.path
@@ -292,7 +292,7 @@ export function ComingSoonBookCover({
                   strokeOpacity="0.42"
                   initial={{ pathLength: size === "mini" ? 1 : 0 }}
                   whileInView={{ pathLength: 1 }}
-                  viewport={{ once: true, amount: 0.25 }}
+                  viewport={{ once: true, amount: "some" }}
                   transition={{ duration: 0.85, delay: 0.28, ease }}
                 />
                 <path

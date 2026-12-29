@@ -23,7 +23,7 @@ export function ExLibrisMark({ className = "w-24 h-24" }: { className?: string }
         strokeOpacity="0.32"
         initial={{ pathLength: 0 }}
         whileInView={{ pathLength: 1 }}
-        viewport={{ once: true, amount: 0.3 }}
+        viewport={{ once: true, amount: "some" }}
         transition={{ duration: 0.9, ease }}
       />
       <motion.rect
@@ -36,7 +36,7 @@ export function ExLibrisMark({ className = "w-24 h-24" }: { className?: string }
         strokeOpacity="0.2"
         initial={{ pathLength: 0 }}
         whileInView={{ pathLength: 1 }}
-        viewport={{ once: true, amount: 0.3 }}
+        viewport={{ once: true, amount: "some" }}
         transition={{ duration: 1.0, delay: 0.1, ease }}
       />
 
@@ -49,7 +49,7 @@ export function ExLibrisMark({ className = "w-24 h-24" }: { className?: string }
         strokeLinejoin="round"
         initial={{ pathLength: 0 }}
         whileInView={{ pathLength: 1 }}
-        viewport={{ once: true, amount: 0.3 }}
+        viewport={{ once: true, amount: "some" }}
         transition={{ duration: 1.1, delay: 0.15, ease }}
       />
       <motion.path
@@ -59,7 +59,7 @@ export function ExLibrisMark({ className = "w-24 h-24" }: { className?: string }
         strokeLinecap="round"
         initial={{ pathLength: 0 }}
         whileInView={{ pathLength: 1 }}
-        viewport={{ once: true, amount: 0.3 }}
+        viewport={{ once: true, amount: "some" }}
         transition={{ duration: 0.55, delay: 0.55, ease }}
       />
 
@@ -80,7 +80,7 @@ export function ExLibrisMark({ className = "w-24 h-24" }: { className?: string }
           strokeLinejoin="round"
           initial={{ pathLength: 0 }}
           whileInView={{ pathLength: 1 }}
-          viewport={{ once: true, amount: 0.3 }}
+          viewport={{ once: true, amount: "some" }}
           transition={{ duration: 0.9, delay: 0.3, ease }}
         />
         <motion.path
@@ -90,7 +90,7 @@ export function ExLibrisMark({ className = "w-24 h-24" }: { className?: string }
           strokeLinecap="round"
           initial={{ pathLength: 0 }}
           whileInView={{ pathLength: 1 }}
-          viewport={{ once: true, amount: 0.3 }}
+          viewport={{ once: true, amount: "some" }}
           transition={{ duration: 0.5, delay: 0.65, ease }}
         />
         <motion.circle
@@ -98,9 +98,9 @@ export function ExLibrisMark({ className = "w-24 h-24" }: { className?: string }
           cy="39"
           r="1.8"
           fill="var(--accent-terracotta)"
-          initial={{ opacity: 0, scale: 0.5 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          viewport={{ once: true, amount: 0.3 }}
+          initial={{ scale: 0.6 }}
+          whileInView={{ scale: 1 }}
+          viewport={{ once: true, amount: "some" }}
           transition={{ duration: 0.4, delay: 0.8 }}
         />
       </motion.g>

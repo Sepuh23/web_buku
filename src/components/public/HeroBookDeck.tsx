@@ -217,8 +217,8 @@ export function HeroBookDeck({
               style={{ zIndex }}
               initial={
                 isFront
-                  ? { opacity: 0.99, x: 0, y: 8, rotate: 0, scale: 0.98 }
-                  : { opacity: 0.95, x: 0, y: 12, rotate: 0, scale: 0.92 }
+                  ? { x: 0, y: 8, rotate: 0, scale: 0.98 }
+                  : { x: 0, y: 12, rotate: 0, scale: 0.92 }
               }
               animate={{
                 opacity: 1,
