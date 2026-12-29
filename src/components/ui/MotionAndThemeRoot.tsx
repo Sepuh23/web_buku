@@ -1,0 +1,78 @@
+"use client";
+
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { MotionConfig } from "framer-motion";
+
+export type SiteTheme = "warm" | "night";
+
+const SITE_THEME_KEY = "suka_cerita_site_theme_v1";
+const SITE_THEME_EVENT = "suka-cerita:site-theme-change";
+
+function getSiteThemeSnapshot(): SiteTheme {
+  if (typeof window === "undefined") return "warm";
+  try {
+    return window.localStorage.getItem(SITE_THEME_KEY) === "night"
+      ? "night"
+      : "warm";
+  } catch {
+    return "warm";
+  }
+}
+
+function getServerSiteThemeSnapshot(): SiteTheme {
+  return "warm";
+}
+
+function subscribeSiteTheme(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const handler = () => callback();
+  window.addEventListener("storage", handler);
+  window.addEventListener(SITE_THEME_EVENT, handler);
+  return () => {
+    window.removeEventListener("storage", handler);
+    window.removeEventListener(SITE_THEME_EVENT, handler);
+  };
+}
+
+export function setSiteTheme(next: SiteTheme) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SITE_THEME_KEY, next);
+  } catch {
+    // Abaikan jika penyimpanan lokal dibatasi
+  }
+  if (next === "night") {
+    document.documentElement.setAttribute("data-theme", "night");
+  } else {
+    document.documentElement.removeAttribute("data-theme");
+  }
+  window.dispatchEvent(new Event(SITE_THEME_EVENT));
+}
+
+export function useSiteTheme() {
+  const theme = useSyncExternalStore(
+    subscribeSiteTheme,
+    getSiteThemeSnapshot,
+    getServerSiteThemeSnapshot
+  );
+
+  const toggleTheme = () => {
+    setSiteTheme(theme === "warm" ? "night" : "warm");
+  };
+
+  return { theme, toggleTheme, setTheme: setSiteTheme };
+}
+
+export function MotionAndThemeRoot({ children }: { children: ReactNode }) {
+  const { theme } = useSiteTheme();
+
+  useEffect(() => {
+    if (theme === "night") {
+      document.documentElement.setAttribute("data-theme", "night");
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+  }, [theme]);
+
+  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
+}

@@ -1,0 +1,473 @@
+@import "tailwindcss";
+
+:root {
+  /* Mode Warm Paper (Default) — Kertas, Tinta & Percetakan */
+  --bg-cream: #f6f1e7;
+  --bg-band: #efe8da;
+  --bg-paper: #faf6ee;
+  --bg-sand: #e7decb;
+  --surface-hover: rgba(30, 26, 22, 0.045);
+  --ink-primary: #1e1a16;
+  --ink-secondary: #5e544a;
+  --ink-muted: #766a5e;
+  --border-warm: rgba(30, 26, 22, 0.14);
+  --border-strong: rgba(30, 26, 22, 0.28);
+  --accent-terracotta: #a84a2f;
+  --accent-terracotta-dark: #8a3a23;
+
+  /* Kode Warna Genre Classic Penguin */
+  --genre-cerpen: #a84a2f;
+  --genre-novel: #3b5552;
+  --genre-puisi: #8b6a3a;
+  --genre-buku: #2e3c50;
+
+  /* Bayangan meja berlapis tipis & realistis */
+  --book-shadow: 0 1px 2px rgba(30, 26, 22, 0.12),
+    0 6px 12px -4px rgba(30, 26, 22, 0.18),
+    0 14px 24px -12px rgba(30, 26, 22, 0.28);
+  --book-shadow-hover: 0 2px 4px rgba(30, 26, 22, 0.14),
+    0 10px 18px -6px rgba(30, 26, 22, 0.22),
+    0 22px 34px -14px rgba(30, 26, 22, 0.36);
+}
+
+html[data-theme="night"] {
+  /* Mode Soft Night — Espresso Gelap Hangat (bukan hitam pekat) */
+  --bg-cream: #1a1613;
+  --bg-band: #221c18;
+  --bg-paper: #29221d;
+  --bg-sand: #332a24;
+  --surface-hover: rgba(237, 229, 216, 0.055);
+  --ink-primary: #ede5d8;
+  --ink-secondary: #b0a495;
+  --ink-muted: #938677;
+  --border-warm: rgba(237, 229, 216, 0.14);
+  --border-strong: rgba(237, 229, 216, 0.28);
+  --accent-terracotta: #c96e52;
+  --accent-terracotta-dark: #b35c41;
+
+  --genre-cerpen: #c96e52;
+  --genre-novel: #5c817d;
+  --genre-puisi: #b68f56;
+  --genre-buku: #5f7598;
+
+  --book-shadow: 0 2px 4px rgba(0, 0, 0, 0.34),
+    0 10px 18px -8px rgba(0, 0, 0, 0.55),
+    0 18px 28px -14px rgba(0, 0, 0, 0.68);
+  --book-shadow-hover: 0 4px 8px rgba(0, 0, 0, 0.42),
+    0 14px 24px -8px rgba(0, 0, 0, 0.62),
+    0 24px 38px -14px rgba(0, 0, 0, 0.78);
+}
+
+@theme inline {
+  --color-cream: var(--bg-cream);
+  --color-band: var(--bg-band);
+  --color-paper: var(--bg-paper);
+  --color-sand: var(--bg-sand);
+  --color-ink: var(--ink-primary);
+  --color-ink-soft: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-terracotta: var(--accent-terracotta);
+  --color-terracotta-dark: var(--accent-terracotta-dark);
+  --color-border-warm: var(--border-warm);
+  --color-border-strong: var(--border-strong);
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  --font-reading: var(--font-lora), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-cream);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 240ms ease, color 240ms ease;
+}
+
+/* Hilangkan highlight biru kasar pada tap mobile — diganti feedback active/whileTap */
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tile serat kertas statis super ringan khusus mobile (0 live SVG filter) */
+.mobile-paper-tile {
+  background-image: radial-gradient(
+    rgba(30, 26, 22, 0.55) 0.5px,
+    transparent 0.5px
+  );
+  background-size: 6px 6px;
+}
+
+/* Container global tunggal untuk seluruh section agar tepi kiri-kanan lurus */
+.site-container {
+  width: 100%;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .site-container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .site-container {
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
+  }
+}
+
+/* Sembunyikan scrollbar kasar pada rak buku geser horizontal mobile */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Editorial Metadata & Small-Caps */
+.editorial-meta {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ink Underline Draw (hanya pada perangkat hover sejati agar tidak nyangkut di HP) */
+.ink-underline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ink-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ink-underline:hover::after,
+  .ink-underline:focus-visible::after {
+    transform: scaleX(1);
+  }
+}
+
+/* Permukaan cetak matte rapi */
+.print-surface {
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-warm);
+}
+
+/* Pita colophon ticker tenang (GPU translate3d) */
+@keyframes colophon-ticker {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-colophon-ticker {
+  display: flex;
+  width: max-content;
+  animation: colophon-ticker 54s linear infinite;
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ticker-container:hover .animate-colophon-ticker {
+    animation-play-state: paused;
+  }
+}
+
+/* Tactile book shadow & hover lift (3D tilt dikelola TiltBookWrapper agar tidak bentrok) */
+.book-artifact-wrap {
+  perspective: 900px;
+}
+
+.book-artifact-obj {
+  box-shadow: var(--book-shadow);
+  transform-style: preserve-3d;
+  transition: box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .book-artifact-obj,
+  .book-artifact-obj:hover {
+    box-shadow: var(--book-shadow-hover);
+  }
+}
+
+/* Idle Floating CSS (dipasang di wrapper terpisah dari motion.div!) */
+@keyframes book-float-gentle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+.book-float-a {
+  animation: book-float-gentle 5.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.book-float-b {
+  animation: book-float-gentle 6.6s ease-in-out 0.9s infinite;
+  will-change: transform;
+}
+
+.book-float-c {
+  animation: book-float-gentle 7.4s ease-in-out 1.7s infinite;
+  will-change: transform;
+}
+
+/* Partikel Kertas & Daun Berjatuhan — CSS Murni GPU transform + opacity */
+/* Di HP (< 640px): tanpa rotateX 3D berat agar GPU mobile hemat daya */
+@keyframes paper-particle-drift-mobile {
+  0% {
+    transform: translate3d(0, -8vh, 0) rotateZ(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--p-opacity, 0.24);
+  }
+  35% {
+    transform: translate3d(var(--p-sway, 16px), 28vh, 0) rotateZ(75deg);
+  }
+  70% {
+    transform: translate3d(calc(var(--p-sway, 16px) * -0.7), 66vh, 0)
+      rotateZ(185deg);
+  }
+  88% {
+    opacity: var(--p-opacity, 0.24);
+  }
+  100% {
+    transform: translate3d(var(--p-sway, 16px), 102vh, 0) rotateZ(290deg);
+    opacity: 0;
+  }
+}
+
+@keyframes paper-particle-drift {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotateZ(0deg) rotateX(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--p-opacity, 0.25);
+  }
+  30% {
+    transform: translate3d(var(--p-sway, 22px), 26vh, 0) rotateZ(75deg)
+      rotateX(35deg);
+  }
+  65% {
+    transform: translate3d(calc(var(--p-sway, 22px) * -0.8), 64vh, 0)
+      rotateZ(190deg) rotateX(-25deg);
+  }
+  88% {
+    opacity: var(--p-opacity, 0.25);
+  }
+  100% {
+    transform: translate3d(var(--p-sway, 22px), 104vh, 0) rotateZ(310deg)
+      rotateX(20deg);
+    opacity: 0;
+  }
+}
+
+.paper-particle-item {
+  animation: paper-particle-drift-mobile var(--p-dur, 20s) linear
+    var(--p-delay, 0s) infinite;
+}
+
+@media (min-width: 640px) {
+  .paper-particle-item {
+    animation-name: paper-particle-drift;
+  }
+}
+
+/* Rotating Literary Seal (24s linear infinite) */
+@keyframes literary-seal-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.seal-spin-slow {
+  animation: literary-seal-spin 24s linear infinite;
+  will-change: transform;
+}
+
+/* Goyang lembut ranting botani Puisi */
+@keyframes poetry-branch-sway {
+  0%,
+  100% {
+    transform: rotate(-1.8deg);
+  }
+  50% {
+    transform: rotate(1.8deg);
+  }
+}
+
+.poetry-branch-sway {
+  transform-origin: 92px 74px;
+  animation: poetry-branch-sway 5.4s ease-in-out infinite;
+}
+
+/* Tekstur serat kertas cetak statis tipis untuk sampul buku */
+.cover-paper-grain {
+  background-image: radial-gradient(
+      rgba(30, 26, 22, 0.045) 0.5px,
+      transparent 0.5px
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.04) 0%,
+      rgba(0, 0, 0, 0.03) 100%
+    );
+  background-size: 4px 4px, 100% 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-colophon-ticker,
+  .book-float-a,
+  .book-float-b,
+  .book-float-c,
+  .paper-particle-item,
+  .seal-spin-slow,
+  .poetry-branch-sway {
+    animation: none !important;
+    animation-play-state: paused !important;
+  }
+}
+
+/* Tipografi editorial untuk teks karya & Tentang Penulis */
+.editorial-prose {
+  font-family: var(--font-reading);
+  line-height: 1.9;
+  letter-spacing: 0.005em;
+}
+
+.editorial-prose p {
+  margin-bottom: 1.25em;
+}
+
+.editorial-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.editorial-prose h2 {
+  font-family: var(--font-serif);
+  font-size: 1.55em;
+  font-weight: 600;
+  line-height: 1.28;
+  margin-top: 1.8em;
+  margin-bottom: 0.7em;
+}
+
+.editorial-prose h3 {
+  font-family: var(--font-serif);
+  font-size: 1.28em;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 1.5em;
+  margin-bottom: 0.6em;
+}
+
+.editorial-prose blockquote {
+  border-left: 2px solid var(--accent-terracotta);
+  padding: 0.25em 0 0.25em 1.25em;
+  margin: 1.5em 0;
+  font-style: italic;
+  opacity: 0.92;
+}
+
+.editorial-prose ul {
+  list-style-type: disc;
+  padding-left: 1.5em;
+  margin-bottom: 1.25em;
+}
+
+.editorial-prose ol {
+  list-style-type: decimal;
+  padding-left: 1.5em;
+  margin-bottom: 1.25em;
+}
+
+.editorial-prose li {
+  margin-bottom: 0.4em;
+}
+
+.editorial-prose hr {
+  border: none;
+  border-top: 1px solid currentColor;
+  opacity: 0.2;
+  margin: 2em auto;
+  width: 36%;
+}
+
+.editorial-prose strong,
+.editorial-prose b {
+  font-weight: 700;
+}
+
+.editorial-prose em,
+.editorial-prose i {
+  font-style: italic;
+}
+
+/* Mode khusus puisi: menjaga jeda baris, spasi awal larik, dan pemisahan bait secara utuh */
+.poetry-prose {
+  font-family: var(--font-reading);
+  line-height: 1.88;
+  white-space: pre-wrap;
+}
+
+.poetry-prose p {
+  margin-bottom: 1.65em;
+  white-space: pre-wrap;
+}
+
+.poetry-prose p:last-child {
+  margin-bottom: 0;
+}
+
+/* Tiptap editor styling */
+.tiptap-editor .ProseMirror {
+  min-height: 320px;
+  outline: none;
+}
+
+.tiptap-editor .ProseMirror p.is-editor-empty:first-child::before {
+  color: #8f8275;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
