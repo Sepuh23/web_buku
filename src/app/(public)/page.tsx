@@ -38,8 +38,8 @@ export default async function HomePage() {
       {/* 2. Pita Teks Berjalan Tenang */}
       <EditorialTicker />
 
-      {/* 3. Feed Suka Cerita — Terbuka dari Pusat ke Luar (From Inner to Outer World) */}
-      <InnerToOuterReveal enableDepthBlur>
+      {/* 3. Feed Suka Cerita — Center-Outward Expansion */}
+      <InnerToOuterReveal variant="center-outward" enableDepthBlur>
         <InstagramFeedSection
           settings={feedData.settings}
           posts={feedData.posts}
@@ -48,9 +48,9 @@ export default async function HomePage() {
         />
       </InnerToOuterReveal>
 
-      {/* 4. Karya Unggulan & Karya Terbaru — Depth & Center-Outward Reveal */}
+      {/* 4. Karya Unggulan & Karya Terbaru — Horizontal Book-Spread Reveal */}
       {featuredWorks.length > 0 && (
-        <InnerToOuterReveal>
+        <InnerToOuterReveal variant="book-spread">
           <FeaturedEditorialBand
             works={featuredWorks}
             authorName={settings.author_name}
@@ -58,15 +58,15 @@ export default async function HomePage() {
         </InnerToOuterReveal>
       )}
 
-      <InnerToOuterReveal enableDepthBlur>
+      <InnerToOuterReveal variant="book-spread">
         <LatestEditorialSection
           works={latestWorks}
           authorName={settings.author_name}
         />
       </InnerToOuterReveal>
 
-      {/* 5. Kategori Bacaan — Editorial Library Index (berakhir rapi sebelum Footer) */}
-      <InnerToOuterReveal>
+      {/* 5. Kategori Bacaan — Curtain-Depth Reveal */}
+      <InnerToOuterReveal variant="curtain-depth">
         <CategoryIndex
           categories={categoriesWithCount}
           authorName={settings.author_name}

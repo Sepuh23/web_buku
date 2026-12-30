@@ -2,9 +2,10 @@
 
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
-import { ArrowUpRight, Copy, Play } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Layers, Play } from "lucide-react";
 import type { FeedPost, InstagramSettings } from "@/types/database";
 import { PostViewer } from "@/components/public/PostViewer";
+import { formatIndonesianDate } from "@/lib/slug";
 import { triggerMicroHaptic } from "@/lib/haptics";
 
 interface InstagramFeedSectionProps {
@@ -15,6 +16,7 @@ interface InstagramFeedSectionProps {
 }
 
 type FeedTabId = "all" | "post" | "reels" | "carousel" | "quote";
+type CardEditorialType = "novel" | "puisi" | "reels" | "carousel" | "cerpen";
 
 const FAVORITES_KEY = "suka_cerita_feed_favorites_v1";
 const FAVORITES_EVENT = "suka-cerita:feed-favorites-change";
@@ -54,30 +56,14 @@ function parseFavorites(raw: string): string[] {
   }
 }
 
-function getCardFallbackPalette(accent?: string) {
-  switch (accent) {
-    case "slate":
-      return {
-        bgHex: "#314A4D",
-        text: "text-[#F7F4EC]",
-        border: "border-[#F7F4EC]/20",
-        isLight: false,
-      };
-    case "ochre":
-      return {
-        bgHex: "#EDE7DA",
-        text: "text-[#1D1B18]",
-        border: "border-[#7D6130]/35",
-        isLight: true,
-      };
-    default:
-      return {
-        bgHex: "#965B48",
-        text: "text-[#F7F4EC]",
-        border: "border-[#F7F4EC]/20",
-        isLight: false,
-      };
+function resolveCardEditorialType(post: FeedPost): CardEditorialType {
+  if (post.mediaType === "VIDEO") return "reels";
+  if (post.highlightGroup === "Novel") return "novel";
+  if (post.highlightGroup === "Puisi") return "puisi";
+  if (post.mediaType === "CAROUSEL_ALBUM" || post.slides.length > 1) {
+    return "carousel";
   }
+  return "cerpen";
 }
 
 export function InstagramFeedSection({
@@ -88,6 +74,7 @@ export function InstagramFeedSection({
 }: InstagramFeedSectionProps) {
   const [activeTab, setActiveTab] = useState<FeedTabId>("all");
   const [activePostId, setActivePostId] = useState<string | null>(null);
+  const [postDirection, setPostDirection] = useState<-1 | 1>(1);
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const rawFavorites = useSyncExternalStore(
@@ -111,7 +98,6 @@ export function InstagramFeedSection({
 
   const profileUrl = settings.profile_url?.trim() || fallbackInstagramUrl || "";
 
-  // Tab filter: sembunyikan tab yang belum memiliki postingan, kecuali Semua Post
   const availableTabs = useMemo(() => {
     const defs: Array<{
       id: FeedTabId;
@@ -179,13 +165,13 @@ export function InstagramFeedSection({
   return (
     <section
       id="feed-suka-cerita"
-      className="relative z-[2] bg-[var(--bg-paper)] py-14 sm:py-20 scroll-mt-24 md:scroll-mt-20"
+      className="relative z-[2] bg-[var(--bg-paper)] py-16 sm:py-22 scroll-mt-24 md:scroll-mt-20"
     >
       <div className="site-container">
         {/* Header Profil Mini Publik (100% bebas tombol admin) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-4 min-w-0">
-            <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full overflow-hidden border border-border-warm bg-[var(--bg-surface)] flex items-center justify-center shrink-0 shadow-[var(--shadow-card)]">
+            <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-center shrink-0">
               {settings.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -194,7 +180,7 @@ export function InstagramFeedSection({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <span className="font-serif text-xl font-semibold text-ink tracking-tight">
+                <span className="font-serif italic text-xl font-semibold text-ink tracking-tight">
                   SC
                 </span>
               )}
@@ -232,7 +218,7 @@ export function InstagramFeedSection({
               href={profileUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="self-start sm:self-auto inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-[4px] border border-border-warm bg-[var(--bg-surface)] hover:border-terracotta text-xs sm:text-sm font-medium text-ink hover:text-terracotta whitespace-nowrap shrink-0 transition-colors"
+              className="self-start sm:self-auto inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-terracotta text-xs sm:text-sm font-medium text-ink hover:text-terracotta whitespace-nowrap shrink-0 transition-colors"
             >
               <span>Ikuti di Instagram</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -240,12 +226,12 @@ export function InstagramFeedSection({
           )}
         </div>
 
-        {/* Langsung sambung ke Tab Filter (margin-top 1.5rem, rapat & rapi) */}
+        {/* Tab Filter */}
         {posts.length > 0 && availableTabs.length > 1 && (
           <div
             role="tablist"
             aria-label="Filter jenis postingan"
-            className="mt-6 flex items-center gap-6 border-b border-border-warm overflow-x-auto scrollbar-none"
+            className="mt-6 flex items-center gap-6 border-b border-[var(--border-hairline)] overflow-x-auto scrollbar-none"
           >
             {availableTabs.map((tab) => {
               const active = tab.id === effectiveTab;
@@ -259,7 +245,7 @@ export function InstagramFeedSection({
                     triggerMicroHaptic(6);
                     setActiveTab(tab.id);
                   }}
-                  className={`relative pb-3 text-xs sm:text-[13px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  className={`relative pb-3 text-xs sm:text-[13.5px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
                       ? "text-ink font-medium"
                       : "text-ink-muted hover:text-ink"
@@ -273,7 +259,7 @@ export function InstagramFeedSection({
                         duration: 0.3,
                         ease: [0.22, 1, 0.36, 1],
                       }}
-                      className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-terracotta"
+                      className="absolute bottom-0 left-0 right-0 h-[2px] bg-terracotta"
                     />
                   )}
                 </button>
@@ -282,9 +268,9 @@ export function InstagramFeedSection({
           </div>
         )}
 
-        {/* Grid Potret 4:5 (3 kolom desktop, 2 kolom 360px) — 100% solid & bebas potong setengah */}
+        {/* Grid Editorial: Desktop 3 kolom, Tablet 2 kolom, Mobile 1 kolom dengan gutter konsisten */}
         {filteredPosts.length === 0 ? (
-          <div className="mt-6 py-10 border-y border-border-warm text-center space-y-1.5">
+          <div className="mt-6 py-10 border-y border-[var(--border-hairline)] text-center space-y-1.5">
             <p className="font-serif italic text-xl text-ink">
               Arsip feed sedang disiapkan.
             </p>
@@ -293,16 +279,29 @@ export function InstagramFeedSection({
             </p>
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-[18px]">
+          <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             {filteredPosts.map((post, idx) => {
               const firstSlide = post.slides[0];
               const coverUrl = post.coverImageUrl || firstSlide?.imageUrl;
               const isCarousel =
                 post.mediaType === "CAROUSEL_ALBUM" || post.slides.length > 1;
-              const isReel = post.mediaType === "VIDEO";
-              const fallback = getCardFallbackPalette(post.accent);
+              const cardType = resolveCardEditorialType(post);
               const topLabel =
                 firstSlide?.sublabel || post.highlightGroup || "ARSIP";
+              const quoteText = firstSlide?.quoteText || post.caption;
+              const dateText = formatIndonesianDate(post.publishedAt);
+
+              // Warna latar solid tiap variasi kartu
+              const cardBgHex =
+                coverUrl
+                  ? "#292720"
+                  : cardType === "novel" || cardType === "reels"
+                    ? "#294744"
+                    : cardType === "puisi"
+                      ? "#F6F2E9"
+                      : cardType === "carousel"
+                        ? "#FCFAF5"
+                        : "#A45F4B";
 
               return (
                 <motion.div
@@ -311,11 +310,20 @@ export function InstagramFeedSection({
                   whileInView={{ y: 0 }}
                   viewport={{ once: true, amount: "some" }}
                   transition={{
-                    duration: 0.45,
-                    delay: (idx % 3) * 0.05,
+                    duration: 0.46,
+                    delay: (idx % 3) * 0.06,
                     ease: [0.22, 1, 0.36, 1],
                   }}
+                  className="relative"
                 >
+                  {/* Efek tepi tumpukan lembar kertas untuk Carousel */}
+                  {isCarousel && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-1.5 inset-x-3 h-2 rounded-t-[3px] border border-b-0 border-[var(--border-hairline)] bg-[var(--bg-subtle)]"
+                    />
+                  )}
+
                   <button
                     type="button"
                     onClick={(e) => {
@@ -324,93 +332,224 @@ export function InstagramFeedSection({
                       setActivePostId(post.id);
                     }}
                     aria-label={`Buka postingan: ${post.caption.slice(0, 70)}`}
-                    style={{
-                      backgroundColor: coverUrl ? "#1D1B18" : fallback.bgHex,
-                    }}
-                    className="ig-card block w-full aspect-[4/5] rounded-[4px] overflow-hidden border border-border-warm text-left shadow-[var(--shadow-card)] focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta cursor-pointer active:scale-[0.985] transition-transform"
+                    style={{ backgroundColor: cardBgHex }}
+                    className="ig-card relative block w-full aspect-[4/5] rounded-[4px] overflow-hidden border border-[var(--border-hairline)] text-left shadow-[var(--shadow-card)] focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta cursor-pointer active:scale-[0.985]"
                   >
-                    {/* Visual Utama: 100% solid opaque HEX, redup ke opacity 0.06 saat hover */}
+                    {/* Visual Utama 100% Solid Opaque — 5 Variasi Editorial Berdasarkan Tipe */}
                     <div className="ig-card-visual">
                       {coverUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={coverUrl}
-                          alt={
-                            firstSlide?.alt ||
-                            post.caption.slice(0, 100) ||
-                            "Postingan Suka Cerita"
-                          }
-                          loading="lazy"
-                          decoding="async"
-                          sizes="(max-width: 640px) 46vw, 360px"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
+                        <div className="relative w-full h-full">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={coverUrl}
+                            alt={
+                              firstSlide?.alt ||
+                              post.caption.slice(0, 100) ||
+                              "Postingan Suka Cerita"
+                            }
+                            loading="lazy"
+                            decoding="async"
+                            sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 360px"
+                            className="w-full h-full object-cover"
+                          />
+                          {cardType === "reels" && (
+                            <div className="absolute inset-0 bg-[#292720]/25 flex items-center justify-center">
+                              <span className="inline-flex items-center justify-center w-12 h-12 rounded-full border border-[#FCFAF5]/80 bg-[#292720]/45 text-[#FCFAF5]">
+                                <Play className="w-5 h-5 fill-current ml-0.5" />
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      ) : cardType === "novel" ? (
+                        /* B. NOVEL — Deep Teal #294744, bingkai dalam, nomor bab & judul elegan */
                         <div
-                          style={{ backgroundColor: fallback.bgHex }}
-                          className={`w-full h-full p-4 sm:p-6 flex flex-col justify-between ${fallback.text}`}
+                          style={{ backgroundColor: "#294744" }}
+                          className="relative w-full h-full p-5 sm:p-6 flex flex-col justify-between text-[#FCFAF5]"
                         >
-                          {/* Label atas kartu ringkas (maks 2 kata pendek, tidak terpotong) */}
-                          <div className="pr-6 shrink-0">
-                            <span className="block font-sans font-medium tabular-nums text-[9px] sm:text-[10px] uppercase tracking-[0.11em] opacity-80 whitespace-nowrap overflow-hidden text-ellipsis">
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-3 border border-[#FCFAF5]/18"
+                          />
+                          <div className="relative z-10 flex items-center justify-between gap-2">
+                            <span className="font-sans font-medium tabular-nums text-[10px] uppercase tracking-[0.14em] text-[#E8E0D3]/85">
                               {topLabel}
                             </span>
+                            {isCarousel && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] border border-[#FCFAF5]/25 text-[10px] font-medium tabular-nums text-[#FCFAF5]/90">
+                                1/{post.slides.length}
+                              </span>
+                            )}
                           </div>
 
-                          {/* Wrapper flex terpisah untuk jarak; <p> memakai .ig-quote-clamp murni TANPA padding vertikal */}
-                          <div className="flex-1 flex items-center py-3 min-h-0">
-                            <p className="ig-quote-clamp font-serif italic text-[clamp(1rem,1.35vw,1.25rem)] whitespace-pre-line">
-                              “{firstSlide?.quoteText || post.caption}”
+                          <div className="relative z-10 flex-1 flex flex-col justify-center py-3 space-y-2.5 min-h-0">
+                            <p className="font-serif text-[1.4rem] sm:text-[1.55rem] font-medium leading-tight text-[#FCFAF5]">
+                              {post.linkedWorkTitle || "Bab Pembuka"}
+                            </p>
+                            <div className="w-7 h-px bg-[#A45F4B]" />
+                            <p className="ig-quote-clamp font-serif italic text-[clamp(0.98rem,1.25vw,1.14rem)] text-[#F6F2E9]/90 whitespace-pre-line">
+                              “{quoteText}”
                             </p>
                           </div>
 
-                          <div
-                            className={`pt-2.5 border-t ${fallback.border} shrink-0 font-sans font-medium text-[8.5px] sm:text-[9.5px] uppercase tracking-[0.1em] opacity-75 whitespace-nowrap overflow-hidden text-ellipsis`}
-                          >
-                            Suka Cerita · {authorName}
+                          <div className="relative z-10 pt-2.5 border-t border-[#FCFAF5]/18 flex items-center justify-between font-sans font-medium text-[9.5px] uppercase tracking-[0.11em] text-[#E8E0D3]/75">
+                            <span>Suka Cerita · {authorName}</span>
+                            {isCarousel && (
+                              <span className="inline-flex items-center gap-1">
+                                <span className="w-3.5 h-[2px] bg-[#FCFAF5]" />
+                                <span className="w-1.5 h-[2px] bg-[#FCFAF5]/40" />
+                                <span className="w-1.5 h-[2px] bg-[#FCFAF5]/40" />
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ) : cardType === "puisi" ? (
+                        /* C. PUISI — Warm Ivory #F6F2E9 minimalis, teks puisi rata kiri sebagai fokus utama */
+                        <div
+                          style={{ backgroundColor: "#F6F2E9" }}
+                          className="w-full h-full p-6 sm:p-7 flex flex-col justify-between text-[#292720]"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-sans font-medium tabular-nums text-[10px] uppercase tracking-[0.14em] text-[#A45F4B]">
+                              {topLabel}
+                            </span>
+                            <span className="w-5 h-px bg-[#A45F4B]/60" />
+                          </div>
+
+                          <div className="flex-1 flex items-center py-4 min-h-0">
+                            <div className="border-l border-[#A45F4B]/55 pl-4">
+                              <p className="ig-quote-clamp font-serif italic text-[clamp(1.06rem,1.35vw,1.26rem)] leading-[1.72] text-[#292720] whitespace-pre-line">
+                                {quoteText}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="pt-3 border-t border-[#D9D0C3] flex items-center justify-between font-sans font-medium text-[9.5px] uppercase tracking-[0.11em] text-[#89796B]">
+                            <span>Suka Cerita · {authorName}</span>
+                            <span className="tabular-nums">Puisi</span>
+                          </div>
+                        </div>
+                      ) : cardType === "reels" ? (
+                        /* D. REELS — Deep Teal gelap + Play Indicator tengah + Label REELS */
+                        <div
+                          style={{ backgroundColor: "#294744" }}
+                          className="relative w-full h-full p-5 sm:p-6 flex flex-col justify-between text-[#FCFAF5]"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[2px] border border-[#FCFAF5]/30 font-sans font-medium text-[9.5px] uppercase tracking-[0.14em] text-[#FCFAF5]">
+                              <Play className="w-2.5 h-2.5 fill-current" />
+                              <span>REELS</span>
+                            </span>
+                            <span className="font-sans text-[9.5px] uppercase tracking-[0.12em] text-[#E8E0D3]/75">
+                              Cuplikan
+                            </span>
+                          </div>
+
+                          <div className="flex-1 flex flex-col items-center justify-center gap-4 py-3 text-center min-h-0">
+                            <span className="inline-flex items-center justify-center w-12 h-12 rounded-full border border-[#FCFAF5]/45 bg-[#FCFAF5]/10 text-[#FCFAF5]">
+                              <Play className="w-4 h-4 fill-current ml-0.5" />
+                            </span>
+                            <p className="ig-quote-clamp font-serif italic text-[clamp(1rem,1.25vw,1.15rem)] text-[#F6F2E9]/95 px-2">
+                              “{quoteText}”
+                            </p>
+                          </div>
+
+                          <div className="pt-2.5 border-t border-[#FCFAF5]/18 flex items-center justify-between font-sans font-medium text-[9.5px] uppercase tracking-[0.11em] text-[#E8E0D3]/75">
+                            <span>Suka Cerita · {authorName}</span>
+                            <span>Putar</span>
+                          </div>
+                        </div>
+                      ) : cardType === "carousel" ? (
+                        /* E. CAROUSEL — Paper White #FCFAF5, counter slide eksplisit & indikator multi-halaman */
+                        <div
+                          style={{ backgroundColor: "#FCFAF5" }}
+                          className="w-full h-full p-5 sm:p-6 flex flex-col justify-between text-[#292720]"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-sans font-medium tabular-nums text-[10px] uppercase tracking-[0.13em] text-[#89796B]">
+                              {topLabel}
+                            </span>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] border border-[#D9D0C3] bg-[#F6F2E9] font-sans font-medium tabular-nums text-[10px] text-[#292720]">
+                              <Layers className="w-3 h-3 text-[#A45F4B]" />
+                              <span>1/{post.slides.length}</span>
+                            </span>
+                          </div>
+
+                          <div className="flex-1 flex items-center py-4 min-h-0">
+                            <p className="ig-quote-clamp font-serif italic text-[clamp(1.04rem,1.35vw,1.24rem)] text-[#292720] whitespace-pre-line">
+                              “{quoteText}”
+                            </p>
+                          </div>
+
+                          <div className="pt-2.5 border-t border-[#D9D0C3] flex items-center justify-between gap-2 font-sans font-medium text-[9.5px] uppercase tracking-[0.11em] text-[#89796B]">
+                            <span className="truncate">
+                              Suka Cerita · {authorName}
+                            </span>
+                            <span className="inline-flex items-center gap-1 shrink-0">
+                              {post.slides.slice(0, 4).map((_, sIdx) => (
+                                <span
+                                  key={sIdx}
+                                  className={`h-[3px] rounded-full ${
+                                    sIdx === 0
+                                      ? "w-4 bg-[#A45F4B]"
+                                      : "w-1.5 bg-[#D9D0C3]"
+                                  }`}
+                                />
+                              ))}
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        /* A. CERPEN / KUTIPAN — Terracotta #A45F4B, serif italic, whitespace luas */
+                        <div
+                          style={{ backgroundColor: "#A45F4B" }}
+                          className="w-full h-full p-6 sm:p-7 flex flex-col justify-between text-[#FCFAF5]"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-sans font-medium tabular-nums text-[10px] uppercase tracking-[0.14em] text-[#FCFAF5]/85">
+                              {topLabel}
+                            </span>
+                            <span className="font-serif italic text-xs text-[#FCFAF5]/70">
+                              No. {String(idx + 1).padStart(2, "0")}
+                            </span>
+                          </div>
+
+                          <div className="flex-1 flex items-center py-4 min-h-0">
+                            <p className="ig-quote-clamp font-serif italic text-[clamp(1.06rem,1.38vw,1.26rem)] text-[#FCFAF5] whitespace-pre-line">
+                              “{quoteText}”
+                            </p>
+                          </div>
+
+                          <div className="pt-3 border-t border-[#FCFAF5]/22 flex items-center justify-between font-sans font-medium text-[9.5px] uppercase tracking-[0.11em] text-[#FCFAF5]/80">
+                            <span>Suka Cerita · {authorName}</span>
+                            <span>Baca</span>
                           </div>
                         </div>
                       )}
                     </div>
 
-                    {/* Badge Pojok Kanan Atas Tipis (Carousel / Reels) */}
-                    {isCarousel && (
-                      <span
-                        aria-label="Carousel multi-slide"
-                        className={`pointer-events-none absolute top-2.5 right-2.5 z-10 ${
-                          !coverUrl && fallback.isLight
-                            ? "text-[#1D1B18]/80"
-                            : "text-[#F7F3EC]"
-                        }`}
-                      >
-                        <Copy className="w-4 h-4 stroke-[1.5]" />
-                      </span>
-                    )}
-                    {!isCarousel && isReel && (
-                      <span
-                        aria-label="Reels atau video"
-                        className={`pointer-events-none absolute top-2.5 right-2.5 z-10 ${
-                          !coverUrl && fallback.isLight
-                            ? "text-[#1D1B18]/80"
-                            : "text-[#F7F3EC]"
-                        }`}
-                      >
-                        <Play className="w-4 h-4 stroke-[1.5]" />
-                      </span>
-                    )}
-
-                    {/* Hover Overlay Pekat Anti-Tabrakan (Desktop pointer: fine) */}
-                    <div className="ig-card-overlay pointer-events-none hidden md:flex flex-col justify-end p-5 absolute inset-0 z-20 text-[#F7F3EC]">
-                      <div className="mb-3">
-                        <p className="m-0 p-0 overflow-hidden [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:3] text-xs leading-[1.6] text-[#F7F3EC]/95">
-                          {post.caption}
-                        </p>
+                    {/* Hover Overlay: Reveal metadata + Animated Arrow -> (Desktop pointer: fine) */}
+                    <div className="ig-card-overlay pointer-events-none hidden md:flex flex-col justify-between p-6 absolute inset-0 z-20 text-[#FCFAF5]">
+                      <div className="flex items-center justify-between gap-2 font-sans text-[10px] font-medium uppercase tracking-[0.12em] tabular-nums text-[#E8E0D3]/80">
+                        <span>{post.highlightGroup || "Arsip"}</span>
+                        <span>{dateText}</span>
                       </div>
-                      <span className="font-sans font-medium tabular-nums text-[10.5px] uppercase tracking-[0.12em] text-[#D69079]">
-                        {isCarousel
-                          ? `Geser · ${post.slides.length} slide`
-                          : "Lihat Post"}
-                      </span>
+
+                      <div className="space-y-4">
+                        <p className="m-0 p-0 overflow-hidden [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:4] text-[13px] leading-[1.65] text-[#FCFAF5]/95">
+                          {post.caption.replace(/#[\w\u00C0-\u024F]+/g, "").trim()}
+                        </p>
+
+                        <div className="pt-3 border-t border-[#FCFAF5]/20 flex items-center justify-between">
+                          <span className="font-sans font-medium tabular-nums text-[11px] uppercase tracking-[0.12em] text-[#D69079]">
+                            {isCarousel
+                              ? `Buka ${post.slides.length} Lembar`
+                              : cardType === "reels"
+                                ? "Buka Cuplikan"
+                                : "Buka Postingan"}
+                          </span>
+                          <ArrowRight className="ig-card-arrow w-4 h-4 text-[#D69079] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]" />
+                        </div>
+                      </div>
                     </div>
                   </button>
                 </motion.div>
@@ -420,9 +559,10 @@ export function InstagramFeedSection({
         )}
       </div>
 
-      {/* Editorial PostViewer 60:40 (React Portal + 7-Stage Deep Reveal) */}
+      {/* Immersive Editorial PostViewer + 2-Zone BookReader */}
       <PostViewer
         post={activePost}
+        direction={postDirection}
         username={settings.username || "@sukacerita"}
         profileUrl={profileUrl || undefined}
         avatarUrl={settings.avatar_url}
@@ -435,6 +575,7 @@ export function InstagramFeedSection({
         }
         onPrevPost={() => {
           if (activePostIndex > 0) {
+            setPostDirection(-1);
             setActivePostId(filteredPosts[activePostIndex - 1].id);
           }
         }}
@@ -443,6 +584,7 @@ export function InstagramFeedSection({
             activePostIndex >= 0 &&
             activePostIndex < filteredPosts.length - 1
           ) {
+            setPostDirection(1);
             setActivePostId(filteredPosts[activePostIndex + 1].id);
           }
         }}

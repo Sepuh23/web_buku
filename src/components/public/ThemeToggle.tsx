@@ -18,12 +18,11 @@ export function ThemeToggle() {
       }}
       aria-label={
         isNight
-          ? "Beralih ke mode kertas siang"
+          ? "Beralih ke mode kertas terang"
           : "Beralih ke mode membaca malam"
       }
-      title={isNight ? "Mode Siang" : "Mode Malam"}
-      style={{ borderColor: "var(--nav-util-border)" }}
-      className="group inline-flex items-center justify-center gap-1.5 min-w-[38px] h-[36px] px-2.5 rounded-[3px] border bg-transparent hover:bg-[var(--surface-hover)] hover:border-terracotta/55 active:scale-[0.97] text-ink-soft hover:text-ink whitespace-nowrap shrink-0 transition-[background-color,border-color,color] duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta/60"
+      title={isNight ? "Mode Terang" : "Mode Malam"}
+      className="group inline-flex items-center justify-center gap-1.5 min-w-[36px] h-[36px] px-2.5 sm:px-3 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] hover:border-terracotta/55 active:scale-[0.97] text-ink-soft hover:text-ink font-sans text-[13px] font-medium whitespace-nowrap shrink-0 transition-[background-color,border-color,color] duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta/60"
     >
       <span className="relative inline-flex items-center justify-center w-4 h-4 overflow-hidden shrink-0">
         <AnimatePresence mode="wait" initial={false}>
@@ -33,7 +32,7 @@ export function ThemeToggle() {
               initial={{ opacity: 0, rotate: -45, scale: 0.85 }}
               animate={{ opacity: 1, rotate: 0, scale: 1 }}
               exit={{ opacity: 0, rotate: 45, scale: 0.85 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
               className="inline-flex items-center justify-center text-terracotta"
             >
               <Sun className="w-[15px] h-[15px] stroke-[1.75]" />
@@ -44,7 +43,7 @@ export function ThemeToggle() {
               initial={{ opacity: 0, rotate: 45, scale: 0.85 }}
               animate={{ opacity: 1, rotate: 0, scale: 1 }}
               exit={{ opacity: 0, rotate: -45, scale: 0.85 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
               className="inline-flex items-center justify-center text-ink-soft group-hover:text-terracotta transition-colors duration-200"
             >
               <Moon className="w-[15px] h-[15px] stroke-[1.75]" />
@@ -52,8 +51,8 @@ export function ThemeToggle() {
           )}
         </AnimatePresence>
       </span>
-      <span className="editorial-meta text-[10px] hidden sm:inline whitespace-nowrap">
-        {isNight ? "Siang" : "Malam"}
+      <span className="hidden sm:inline whitespace-nowrap">
+        {isNight ? "Terang" : "Malam"}
       </span>
     </button>
   );

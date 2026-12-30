@@ -53,13 +53,13 @@ const THEME_STYLES: Record<
   }
 > = {
   light: {
-    page: "bg-[#F7F4EC] text-[#1D1B18]",
-    bar: "bg-[#F7F4EC]/95 border-[#D8D0C2]",
-    card: "bg-[#FFFDF9] border-[#D8D0C2]",
+    page: "bg-[#F5F0E6] text-[#23201B]",
+    bar: "bg-[#F5F0E6]/96 border-[#D3CABE]",
+    card: "bg-[#F5F0E6] border-[#D3CABE]",
     muted: "text-[#5E574E]",
-    border: "border-[#D8D0C2]",
+    border: "border-[#D3CABE]",
     btnActive: "bg-[#965B48] text-[#F7F4EC] border-[#965B48]",
-    btnIdle: "bg-[#FFFDF9] text-[#1D1B18] border-[#D8D0C2] hover:bg-[#EDE7DA]",
+    btnIdle: "bg-[#FFFDF9] text-[#23201B] border-[#D3CABE] hover:bg-[#ECE5D7]",
   },
   sepia: {
     page: "bg-[#EFE3CE] text-[#35261A]",
@@ -71,13 +71,13 @@ const THEME_STYLES: Record<
     btnIdle: "bg-[#F6ECDC] text-[#35261A] border-[#CBB492] hover:bg-[#E7D7BC]",
   },
   dark: {
-    page: "bg-[#161412] text-[#ECE5D8]",
-    bar: "bg-[#161412]/95 border-[#38322B]",
-    card: "bg-[#1F1C19] border-[#38322B]",
+    page: "bg-[#1A1816] text-[#ECE5D8]",
+    bar: "bg-[#1A1816]/96 border-[#38322B]",
+    card: "bg-[#1A1816] border-[#38322B]",
     muted: "text-[#ABA294]",
     border: "border-[#38322B]",
     btnActive: "bg-[#D69079] text-[#161412] border-[#D69079]",
-    btnIdle: "bg-[#1F1C19] text-[#ECE5D8] border-[#38322B] hover:bg-[#282420]",
+    btnIdle: "bg-[#221F1B] text-[#ECE5D8] border-[#38322B] hover:bg-[#282420]",
   },
 };
 

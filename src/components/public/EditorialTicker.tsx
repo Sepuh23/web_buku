@@ -124,7 +124,8 @@ export function EditorialTicker() {
       ref={containerRef}
       aria-label="Catatan edisi"
       data-anim-paused={isActive ? undefined : "true"}
-      className="ticker-container relative z-[2] w-full max-w-full overflow-hidden border-y border-border-warm bg-[var(--bg-paper)] py-3 select-none"
+      style={{ backgroundColor: "var(--bg-strip)" }}
+      className="ticker-container relative z-[4] w-full max-w-full overflow-hidden border-y border-[var(--border-hairline)] py-3 select-none opacity-100"
     >
       {useDesktopVelocity ? (
         <DesktopVelocityTrack isActive={isActive} />

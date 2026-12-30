@@ -6,6 +6,7 @@ import {
   motion,
   useMotionValue,
   useReducedMotion,
+  useSpring,
   useTransform,
   type MotionValue,
 } from "framer-motion";
@@ -57,10 +58,12 @@ export function HeroBookDeck({
   works = [],
   authorName,
   scrollProgress,
+  onActiveLabelChange,
 }: {
   works?: WorkWithRelations[];
   authorName: string;
   scrollProgress?: MotionValue<number>;
+  onActiveLabelChange?: (label: string) => void;
 }) {
   const router = useRouter();
   const deckRef = useRef<HTMLDivElement | null>(null);
@@ -96,6 +99,12 @@ export function HeroBookDeck({
     "sm"
   );
   const [canHover, setCanHover] = useState(false);
+
+  // Cursor spotlight lembut pada panggung buku (desktop pointer: fine)
+  const cursorX = useMotionValue(180);
+  const cursorY = useMotionValue(180);
+  const smoothCursorX = useSpring(cursorX, { stiffness: 220, damping: 28 });
+  const smoothCursorY = useSpring(cursorY, { stiffness: 220, damping: 28 });
 
   const cards = useMemo<DeckCard[]>(() => {
     if (works.length > 0) {
@@ -135,6 +144,13 @@ export function HeroBookDeck({
     };
   }, []);
 
+  useEffect(() => {
+    const activeCard = cards[activeIndex];
+    if (activeCard && onActiveLabelChange) {
+      onActiveLabelChange(`Rak ${activeCard.label}`);
+    }
+  }, [activeIndex, cards, onActiveLabelChange]);
+
   // Auto-cycle lembut tiap 5.8s — berhenti saat off-screen, hover, pilih manual, atau tab tidak aktif
   useEffect(() => {
     if (!isActive || hovered || manualPaused || cards.length < 2) return;
@@ -152,33 +168,47 @@ export function HeroBookDeck({
 
   function getSlotPose(slotOffset: number) {
     if (viewportTier === "xs") {
-      // Aman untuk 320px–359px tanpa memotong judul berlebihan
-      if (slotOffset === 0) return { x: 0, y: -3, rotate: 0, scale: 1 };
-      if (slotOffset === 1) return { x: 40, y: 12, rotate: 7, scale: 0.9 };
-      return { x: -40, y: 12, rotate: -7, scale: 0.9 };
+      if (slotOffset === 0) {
+        return { x: 0, y: -4, rotate: 0, rotateY: 0, scale: 1.03, opacity: 1 };
+      }
+      if (slotOffset === 1) {
+        return { x: 44, y: 14, rotate: 7.5, rotateY: -10, scale: 0.85, opacity: 0.94 };
+      }
+      return { x: -44, y: 14, rotate: -7.5, rotateY: 10, scale: 0.85, opacity: 0.94 };
     }
 
     if (viewportTier === "sm") {
-      // 360px–639px
-      if (slotOffset === 0) return { x: 0, y: -5, rotate: 0, scale: 1 };
-      if (slotOffset === 1) return { x: 54, y: 12, rotate: 8, scale: 0.91 };
-      return { x: -54, y: 12, rotate: -8, scale: 0.91 };
+      if (slotOffset === 0) {
+        return { x: 0, y: -6, rotate: 0, rotateY: 0, scale: 1.04, opacity: 1 };
+      }
+      if (slotOffset === 1) {
+        return { x: 58, y: 15, rotate: 8.5, rotateY: -12, scale: 0.86, opacity: 0.94 };
+      }
+      return { x: -58, y: 15, rotate: -8.5, rotateY: 12, scale: 0.86, opacity: 0.94 };
     }
 
+    // Desktop: buku utama dominan di depan, dua buku pendukung dalam perspektif 3D
     const spread = canHover && hovered;
     if (slotOffset === 0) {
       return spread
-        ? { x: 0, y: -12, rotate: 0, scale: 1.03 }
-        : { x: 0, y: -5, rotate: 0, scale: 1 };
+        ? { x: 0, y: -14, rotate: 0, rotateY: 0, scale: 1.07, opacity: 1 }
+        : { x: 0, y: -8, rotate: 0, rotateY: 0, scale: 1.04, opacity: 1 };
     }
     if (slotOffset === 1) {
       return spread
-        ? { x: 112, y: 8, rotate: 13.5, scale: 0.95 }
-        : { x: 86, y: 12, rotate: 11, scale: 0.93 };
+        ? { x: 118, y: 10, rotate: 13, rotateY: -16, scale: 0.89, opacity: 0.97 }
+        : { x: 92, y: 16, rotate: 10.5, rotateY: -14, scale: 0.86, opacity: 0.92 };
     }
     return spread
-      ? { x: -112, y: 8, rotate: -13.5, scale: 0.95 }
-      : { x: -86, y: 12, rotate: -11, scale: 0.93 };
+      ? { x: -118, y: 10, rotate: -13, rotateY: 16, scale: 0.89, opacity: 0.97 }
+      : { x: -92, y: 16, rotate: -10.5, rotateY: 14, scale: 0.86, opacity: 0.92 };
+  }
+
+  function handleStageMouseMove(e: React.MouseEvent<HTMLDivElement>) {
+    if (!canHover) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    cursorX.set(e.clientX - rect.left);
+    cursorY.set(e.clientY - rect.top);
   }
 
   // Gesture swipe kiri/kanan pada tumpukan buku di HP (touch-action: pan-y agar scroll vertikal lancar!)
@@ -230,13 +260,46 @@ export function HeroBookDeck({
       onMouseLeave={() => setHovered(false)}
       className="mx-auto w-full max-w-[270px] min-[360px]:max-w-[295px] sm:max-w-[390px] lg:max-w-[430px] pb-3 lg:pb-0"
     >
-      {/* Panggung Kipas 3 Sampul — touch-action: pan-y untuk swipe kiri/kanan tanpa mengunci scroll */}
+      {/* Panggung Kipas 3 Sampul — perspektif 3D + cursor spotlight halus */}
       <div
+        onMouseMove={handleStageMouseMove}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
-        style={{ touchAction: "pan-y" }}
-        className="relative h-[248px] min-[360px]:h-[270px] sm:h-[335px] lg:h-[372px] flex items-center justify-center"
+        style={{ touchAction: "pan-y", perspective: "1100px" }}
+        className="relative h-[252px] min-[360px]:h-[276px] sm:h-[342px] lg:h-[374px] flex items-center justify-center"
       >
+        {/* Cursor-follow warm gallery light (desktop hover only, tidak membebani mobile) */}
+        {canHover && !prefersReduced && (
+          <motion.div
+            aria-hidden="true"
+            style={{
+              x: smoothCursorX,
+              y: smoothCursorY,
+              translateX: "-50%",
+              translateY: "-50%",
+            }}
+            animate={{ opacity: hovered ? 0.55 : 0 }}
+            transition={{ duration: 0.25 }}
+            className="pointer-events-none absolute top-0 left-0 w-44 h-44 rounded-full z-0"
+          >
+            <div
+              className="w-full h-full rounded-full"
+              style={{
+                background:
+                  "radial-gradient(circle, rgba(164, 95, 75, 0.14) 0%, rgba(232, 224, 211, 0.12) 45%, transparent 72%)",
+              }}
+            />
+          </motion.div>
+        )}
+        {/* Bayangan kontak elips lembut di bidang alas rak */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 w-[78%] h-7 rounded-full blur-md opacity-45 dark:opacity-65"
+          style={{
+            background:
+              "radial-gradient(ellipse at center, rgba(29, 27, 24, 0.34) 0%, rgba(29, 27, 24, 0.12) 48%, transparent 74%)",
+          }}
+        />
         {cards.map((card, idx) => {
           const total = cards.length;
           const slotOffset = (idx - activeIndex + total) % total;
@@ -259,18 +322,20 @@ export function HeroBookDeck({
               }}
               className="absolute w-[138px] min-[360px]:w-[154px] sm:w-[190px] lg:w-[214px]"
             >
-              {/* FAN LAYER: Framer Motion Fan-Out 480ms --ease-editorial */}
+              {/* FAN LAYER: Framer Motion Fan-Out dengan perspektif 3D rotateY */}
               <motion.div
                 initial={false}
                 animate={{
-                  opacity: 1,
+                  opacity: pose.opacity,
                   x: pose.x,
                   y: pose.y,
                   rotate: pose.rotate,
+                  rotateY: prefersReduced ? 0 : pose.rotateY,
                   scale: pose.scale,
                 }}
+                style={{ transformStyle: "preserve-3d" }}
                 transition={{
-                  duration: 0.48,
+                  duration: 0.5,
                   ease: [0.22, 1, 0.36, 1],
                 }}
               >
@@ -316,8 +381,11 @@ export function HeroBookDeck({
         })}
       </div>
 
-      {/* Caption & Tab Pemilih Sampul */}
-      <div className="mt-3 pt-3 border-t border-border-warm space-y-2.5">
+      {/* Garis Ambang Rak Tipis (#C9BFAE) + Caption & Tab Pemilih Sampul */}
+      <div
+        style={{ borderTopColor: "var(--shelf-rule)" }}
+        className="mt-1 pt-3.5 border-t space-y-2.5"
+      >
         <div className="flex flex-col items-center gap-1 sm:flex-row sm:items-baseline sm:justify-between text-center lg:text-left">
           <span className="editorial-meta text-[10px] text-ink-muted">
             {hasWorks ? "Pilihan di Meja Baca" : "Edisi Perkenalan"}

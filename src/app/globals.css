@@ -1,31 +1,38 @@
 @import "tailwindcss";
 
 :root {
-  /* Warna Permukaan & Teks — Mode Terang (Warm Ivory Editorial) */
-  --bg-paper: #f7f4ec;
-  --bg-surface: #fffdf9;
-  --bg-subtle: #ede7da;
-  --ro-surface: rgba(245, 241, 232, 0.96);
-  --ro-surface-aside: rgba(237, 231, 218, 0.78);
-  --ro-ink: #29251f;
-  --bg-header: rgba(247, 244, 236, 0.86);
-  --nav-border-top: rgba(29, 27, 24, 0.06);
-  --nav-border-scrolled: rgba(29, 27, 24, 0.12);
-  --nav-shadow-scrolled: 0 6px 24px -18px rgba(29, 27, 24, 0.2);
-  --nav-util-border: rgba(29, 27, 24, 0.14);
-  --text-ink: #1d1b18;
-  --text-muted: #5e574e;
-  --text-subtle: #81786d;
-  --text-subtle-aa: #635b51;
-  --border-hairline: #d8d0c2;
+  /* Warna Permukaan & Teks — Mode Terang (An Intimate Digital Library) */
+  --bg-paper: #f6f2e9;
+  --bg-strip: #e8e0d3;
+  --bg-surface: #fcfaf5;
+  --bg-dropdown: #fcfaf5;
+  --bg-subtle: #e8e0d3;
+  --shelf-rule: #c9bfae;
+  --ro-surface: rgba(246, 242, 233, 0.91);
+  --ro-surface-aside: rgba(232, 224, 211, 0.72);
+  --ro-reading-bg: #f6f2e9;
+  --ro-toc-bg: #e8e0d3;
+  --ro-btn-bg: #292720;
+  --ro-btn-text: #fcfaf5;
+  --ro-ink: #292720;
+  --bg-header: rgba(246, 242, 233, 0.92);
+  --nav-border-top: #d9d0c3;
+  --nav-border-scrolled: #d9d0c3;
+  --nav-shadow-scrolled: 0 8px 24px -20px rgba(41, 39, 32, 0.22);
+  --nav-util-border: #d9d0c3;
+  --text-ink: #292720;
+  --text-muted: #655b51;
+  --text-subtle: #89796b;
+  --text-subtle-aa: #655b51;
+  --border-hairline: #d9d0c3;
 
-  /* Aksen Sastra (terbatas & selaras dengan sampul Cerpen, Novel, Puisi) */
-  --accent-terracotta: #965b48;
-  --accent-terracotta-dark: #7d4938;
-  --accent-slate: #314a4d;
-  --accent-ochre: #7d6130;
-  --btn-bg: #1d1b18;
-  --btn-text: #f7f4ec;
+  /* Aksen Sastra (Terracotta #A45F4B & Deep Teal #294744) */
+  --accent-terracotta: #a45f4b;
+  --accent-terracotta-dark: #884c3a;
+  --accent-slate: #294744;
+  --accent-ochre: #89796b;
+  --btn-bg: #292720;
+  --btn-text: #fcfaf5;
 
   /* Elevasi & Gerak */
   --shadow-paper: 0 18px 36px -18px rgba(29, 27, 24, 0.22),
@@ -66,16 +73,23 @@ html[data-theme="dark"],
 html[data-theme="night"] {
   /* Mode Malam — Malam Perpustakaan (Arang Hangat, bukan hitam pekat) */
   --bg-paper: #161412;
+  --bg-strip: #1d1a17;
   --bg-surface: #1f1c19;
+  --bg-dropdown: #23201c;
   --bg-subtle: #282420;
-  --ro-surface: rgba(30, 27, 23, 0.96);
-  --ro-surface-aside: rgba(40, 36, 32, 0.82);
+  --shelf-rule: #423b33;
+  --ro-surface: rgba(30, 27, 23, 0.91);
+  --ro-surface-aside: rgba(40, 36, 32, 0.78);
+  --ro-reading-bg: #1a1816;
+  --ro-toc-bg: #221f1b;
+  --ro-btn-bg: #ece5d8;
+  --ro-btn-text: #161412;
   --ro-ink: #ece5d8;
-  --bg-header: rgba(22, 20, 18, 0.88);
-  --nav-border-top: rgba(236, 229, 216, 0.06);
-  --nav-border-scrolled: rgba(236, 229, 216, 0.14);
+  --bg-header: rgba(22, 20, 18, 0.92);
+  --nav-border-top: #38322b;
+  --nav-border-scrolled: #38322b;
   --nav-shadow-scrolled: 0 8px 28px -16px rgba(0, 0, 0, 0.55);
-  --nav-util-border: rgba(236, 229, 216, 0.16);
+  --nav-util-border: #38322b;
   --text-ink: #ece5d8;
   --text-muted: #aba294;
   --text-subtle: #968d80;
@@ -151,13 +165,47 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Tile serat kertas statis super ringan (0 live SVG filter) */
-.mobile-paper-tile {
+/* Pencahayaan studio buku hangat khusus Hero (terang & malam via data-theme) */
+.hero-studio-glow {
   background-image: radial-gradient(
-    rgba(29, 27, 24, 0.5) 0.5px,
-    transparent 0.5px
-  );
-  background-size: 6px 6px;
+      640px 460px at 84% 16%,
+      rgba(236, 224, 201, 0.72),
+      transparent 68%
+    ),
+    radial-gradient(
+      520px 380px at 78% 88%,
+      rgba(231, 223, 208, 0.65),
+      transparent 70%
+    );
+}
+
+html[data-theme="dark"] .hero-studio-glow,
+html[data-theme="night"] .hero-studio-glow {
+  background-image: radial-gradient(
+      620px 440px at 84% 18%,
+      rgba(64, 52, 41, 0.36),
+      transparent 68%
+    ),
+    radial-gradient(
+      500px 360px at 78% 88%,
+      rgba(48, 40, 34, 0.32),
+      transparent 70%
+    );
+}
+
+/* Tekstur serat kertas katun analog tileable berbasis SVG feTurbulence data-URI (ringan & cached) */
+.editorial-paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  opacity: 0.036;
+  mix-blend-mode: multiply;
+}
+
+html[data-theme="dark"] .editorial-paper-grain,
+html[data-theme="night"] .editorial-paper-grain {
+  opacity: 0.025;
+  mix-blend-mode: soft-light;
 }
 
 /* Container global tunggal: max-width 1180px, padding 20px mobile & 32px desktop */
@@ -184,6 +232,52 @@ button {
 
 .scrollbar-none::-webkit-scrollbar {
   display: none;
+}
+
+/* Scrollbar ultra-tipis editorial — tanpa bar OS tebal yang memotong panel */
+.editorial-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.editorial-scroll:hover,
+.editorial-scroll:focus-within {
+  scrollbar-color: #d3cabe transparent;
+}
+
+.editorial-scroll::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.editorial-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.editorial-scroll::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 9999px;
+}
+
+.editorial-scroll:hover::-webkit-scrollbar-thumb,
+.editorial-scroll:focus-within::-webkit-scrollbar-thumb {
+  background-color: #d3cabe;
+}
+
+html[data-theme="dark"] .editorial-scroll:hover,
+html[data-theme="dark"] .editorial-scroll:focus-within,
+html[data-theme="night"] .editorial-scroll:hover,
+html[data-theme="night"] .editorial-scroll:focus-within {
+  scrollbar-color: rgba(128, 118, 104, 0.55) transparent;
+}
+
+html[data-theme="dark"] .editorial-scroll:hover::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .editorial-scroll:focus-within::-webkit-scrollbar-thumb,
+html[data-theme="night"] .editorial-scroll:hover::-webkit-scrollbar-thumb,
+html[data-theme="night"] .editorial-scroll:focus-within::-webkit-scrollbar-thumb {
+  background-color: rgba(128, 118, 104, 0.6);
 }
 
 /* Editorial Metadata & Small-Caps (DM Sans + tabular-nums, bukan monospace developer) */
@@ -248,19 +342,24 @@ button {
 @media (hover: hover) and (pointer: fine) {
   .ig-card:hover,
   .ig-card:focus-visible {
-    transform: translateY(-2px);
+    transform: translateY(-3px);
     border-color: var(--accent-terracotta);
   }
 
   .ig-card:hover .ig-card-visual,
   .ig-card:focus-visible .ig-card-visual {
     transform: scale(1.03);
-    opacity: 0.06;
+    opacity: 0.08;
   }
 
   .ig-card:hover .ig-card-overlay,
   .ig-card:focus-visible .ig-card-overlay {
     opacity: 1;
+  }
+
+  .ig-card:hover .ig-card-arrow,
+  .ig-card:focus-visible .ig-card-arrow {
+    transform: translateX(4px);
   }
 }
 
@@ -559,12 +658,12 @@ html[data-tab-hidden="true"] .poetry-branch-sway {
 /* Tipografi editorial untuk teks karya & Tentang Penulis */
 .editorial-prose {
   font-family: var(--font-reading);
-  line-height: 1.72;
+  line-height: 1.82;
   letter-spacing: 0.005em;
 }
 
 .editorial-prose p {
-  margin-bottom: 1.25em;
+  margin-bottom: 1.35em;
 }
 
 .editorial-prose p:last-child {
@@ -634,7 +733,7 @@ html[data-tab-hidden="true"] .poetry-branch-sway {
 /* Mode khusus puisi */
 .poetry-prose {
   font-family: var(--font-reading);
-  line-height: 1.85;
+  line-height: 1.94;
   white-space: pre-wrap;
 }
 
