@@ -127,7 +127,7 @@ export function ComingSoonBookCover({
 
           {/* Pita Atas Terakota */}
           <div
-            className={`relative z-10 bg-[#A84A2F] text-[#FAF5EC] flex items-center justify-between ${s.bandPad}`}
+            className={`relative z-10 bg-[#965B48] text-[#FAF5EC] flex items-center justify-between ${s.bandPad}`}
           >
             <span className={`font-mono uppercase ${s.metaText}`}>
               CERPEN · NO. 01
@@ -168,7 +168,7 @@ export function ComingSoonBookCover({
                     cx="60"
                     cy="44"
                     r="23"
-                    fill="#A84A2F"
+                    fill="#965B48"
                     className="transition-transform duration-500 ease-out group-hover:-translate-y-2"
                   />
                 </g>
@@ -208,7 +208,7 @@ export function ComingSoonBookCover({
 
           {/* Pita Bawah Terakota */}
           <div
-            className={`relative z-10 bg-[#A84A2F] text-[#FAF5EC] ${s.bandPad}`}
+            className={`relative z-10 bg-[#965B48] text-[#FAF5EC] ${s.bandPad}`}
           >
             <span className={`font-mono uppercase block truncate ${s.authorText}`}>
               {authorUpper}
@@ -224,7 +224,7 @@ export function ComingSoonBookCover({
 
     return (
       <div className={`book-artifact-wrap ${className}`}>
-        <div className="book-artifact-obj relative aspect-[2/3] w-full rounded-[3px] overflow-hidden bg-[#3B5552] border border-black/20 select-none flex flex-col">
+        <div className="book-artifact-obj relative aspect-[2/3] w-full rounded-[3px] overflow-hidden bg-[#314A4D] border border-black/20 select-none flex flex-col">
           <SpineCrease />
           <PaperTexture />
 
@@ -333,14 +333,14 @@ export function ComingSoonBookCover({
   if (variant === "puisi") {
     return (
       <div className={`book-artifact-wrap ${className}`}>
-        <div className="book-artifact-obj relative aspect-[2/3] w-full rounded-[3px] overflow-hidden bg-[#ECE2CF] border border-[#1E1A16]/18 select-none flex flex-col">
+        <div className="book-artifact-obj relative aspect-[2/3] w-full rounded-[3px] overflow-hidden bg-[#EDE7DA] border border-[#1E1A16]/18 select-none flex flex-col">
           <SpineCrease />
           <PaperTexture />
 
           {/* Aksen strip kanan tipis khas Japanese Bunkobon */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 bottom-0 right-0 w-[6px] bg-[#8B6A3A] z-10"
+            className="pointer-events-none absolute top-0 bottom-0 right-0 w-[6px] bg-[#7D6130] z-10"
           />
 
           <div
@@ -353,7 +353,7 @@ export function ComingSoonBookCover({
             }`}
           >
             <div className="space-y-1">
-              <p className={`font-mono uppercase text-[#8B6A3A] ${s.metaText}`}>
+              <p className={`font-mono uppercase text-[#7D6130] ${s.metaText}`}>
                 PUISI
               </p>
               <h3 className={`font-serif font-semibold ${s.titleText}`}>
@@ -413,7 +413,7 @@ export function ComingSoonBookCover({
             </div>
 
             <div className="space-y-1.5">
-              <div className="inline-block border-y border-[#8B6A3A]/70 py-0.5">
+              <div className="inline-block border-y border-[#7D6130]/70 py-0.5">
                 <span
                   className={`font-mono uppercase text-[#2E2721] block ${s.stampText}`}
                 >
@@ -428,7 +428,7 @@ export function ComingSoonBookCover({
             </div>
           </div>
 
-          <div className="relative z-10 h-2 bg-[#8B6A3A]" />
+          <div className="relative z-10 h-2 bg-[#7D6130]" />
         </div>
       </div>
     );

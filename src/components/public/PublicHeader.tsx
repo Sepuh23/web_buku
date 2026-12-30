@@ -279,7 +279,7 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
                 <span className="hidden min-[1100px]:inline whitespace-nowrap">
                   Cari Karya
                 </span>
-                <kbd className="hidden min-[1100px]:inline font-mono text-[10px] text-ink-muted pl-1.5 border-l border-border-warm whitespace-nowrap">
+                <kbd className="hidden min-[1100px]:inline font-sans text-[11px] tabular-nums text-ink-muted pl-1.5 border-l border-border-warm whitespace-nowrap">
                   ⌘K
                 </kbd>
               </button>
@@ -512,7 +512,7 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
                         }}
                         className="flex items-baseline gap-2 px-3 min-h-[44px] items-center rounded-[4px] border border-border-warm bg-cream hover:border-terracotta active:scale-[0.97] text-xs text-ink transition-all"
                       >
-                        <span className="font-mono text-[10px] text-ink-muted">
+                        <span className="font-sans text-[11px] font-medium tabular-nums text-ink-muted">
                           {cat.num}
                         </span>
                         <span className="font-serif text-base font-medium">

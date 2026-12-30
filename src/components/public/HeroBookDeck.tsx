@@ -342,8 +342,8 @@ export function HeroBookDeck({
                   setManualPaused(true);
                 }}
                 aria-label={`Tampilkan sampul ${card.label}`}
-                className={`relative min-h-[36px] inline-flex items-center pb-1 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors cursor-pointer ${
-                  active ? "text-terracotta font-medium" : "text-ink-muted hover:text-ink"
+                className={`relative min-h-[36px] inline-flex items-center pb-1 font-sans text-[11px] font-medium uppercase tracking-[0.11em] tabular-nums transition-colors cursor-pointer ${
+                  active ? "text-terracotta" : "text-ink-muted hover:text-ink"
                 }`}
               >
                 <span>

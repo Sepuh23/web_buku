@@ -53,13 +53,13 @@ const THEME_STYLES: Record<
   }
 > = {
   light: {
-    page: "bg-[#F7F3EC] text-[#1D1B18]",
-    bar: "bg-[#F7F3EC]/95 border-[#DDD4C6]",
-    card: "bg-[#FFFDF9] border-[#DDD4C6]",
+    page: "bg-[#F7F4EC] text-[#1D1B18]",
+    bar: "bg-[#F7F4EC]/95 border-[#D8D0C2]",
+    card: "bg-[#FFFDF9] border-[#D8D0C2]",
     muted: "text-[#5E574E]",
-    border: "border-[#DDD4C6]",
-    btnActive: "bg-[#9C3B26] text-[#F7F3EC] border-[#9C3B26]",
-    btnIdle: "bg-[#FFFDF9] text-[#1D1B18] border-[#DDD4C6] hover:bg-[#EFE9DE]",
+    border: "border-[#D8D0C2]",
+    btnActive: "bg-[#965B48] text-[#F7F4EC] border-[#965B48]",
+    btnIdle: "bg-[#FFFDF9] text-[#1D1B18] border-[#D8D0C2] hover:bg-[#EDE7DA]",
   },
   sepia: {
     page: "bg-[#EFE3CE] text-[#35261A]",
@@ -67,17 +67,17 @@ const THEME_STYLES: Record<
     card: "bg-[#F6ECDC] border-[#D8C5A6]",
     muted: "text-[#6D5642]",
     border: "border-[#D8C5A6]",
-    btnActive: "bg-[#9C3B26] text-[#FFFDF9] border-[#9C3B26]",
+    btnActive: "bg-[#965B48] text-[#FFFDF9] border-[#965B48]",
     btnIdle: "bg-[#F6ECDC] text-[#35261A] border-[#CBB492] hover:bg-[#E7D7BC]",
   },
   dark: {
     page: "bg-[#161412] text-[#ECE5D8]",
-    bar: "bg-[#161412]/95 border-[#322D28]",
-    card: "bg-[#1F1C19] border-[#322D28]",
+    bar: "bg-[#161412]/95 border-[#38322B]",
+    card: "bg-[#1F1C19] border-[#38322B]",
     muted: "text-[#ABA294]",
-    border: "border-[#322D28]",
-    btnActive: "bg-[#E0866E] text-[#161412] border-[#E0866E]",
-    btnIdle: "bg-[#1F1C19] text-[#ECE5D8] border-[#322D28] hover:bg-[#282420]",
+    border: "border-[#38322B]",
+    btnActive: "bg-[#D69079] text-[#161412] border-[#D69079]",
+    btnIdle: "bg-[#1F1C19] text-[#ECE5D8] border-[#38322B] hover:bg-[#282420]",
   },
 };
 
@@ -707,7 +707,7 @@ export function BookReader({
 
           {/* Indikator Progres / Halaman Ringkas */}
           <span
-            className={`font-mono text-[10px] uppercase tracking-[0.1em] tabular-nums shrink-0 ${s.muted}`}
+            className={`font-sans text-[11px] font-medium uppercase tracking-[0.08em] tabular-nums shrink-0 ${s.muted}`}
           >
             {readMode === "flip"
               ? `Hal. ${flipStatus.current + 1}/${flipStatus.total}`

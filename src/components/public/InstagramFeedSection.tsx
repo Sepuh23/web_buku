@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { ArrowUpRight, Copy, Play } from "lucide-react";
 import type { FeedPost, InstagramSettings } from "@/types/database";
-import { FeedPostModal } from "@/components/public/FeedPostModal";
+import { PostViewer } from "@/components/public/PostViewer";
 import { triggerMicroHaptic } from "@/lib/haptics";
 
 interface InstagramFeedSectionProps {
@@ -58,23 +58,23 @@ function getCardFallbackPalette(accent?: string) {
   switch (accent) {
     case "slate":
       return {
-        bgHex: "#344E51",
-        text: "text-[#F7F3EC]",
-        border: "border-[#F7F3EC]/20",
+        bgHex: "#314A4D",
+        text: "text-[#F7F4EC]",
+        border: "border-[#F7F4EC]/20",
         isLight: false,
       };
     case "ochre":
       return {
-        bgHex: "#EFE9DE",
+        bgHex: "#EDE7DA",
         text: "text-[#1D1B18]",
-        border: "border-[#7F6330]/35",
+        border: "border-[#7D6130]/35",
         isLight: true,
       };
     default:
       return {
-        bgHex: "#9C3B26",
-        text: "text-[#F7F3EC]",
-        border: "border-[#F7F3EC]/20",
+        bgHex: "#965B48",
+        text: "text-[#F7F4EC]",
+        border: "border-[#F7F4EC]/20",
         isLight: false,
       };
   }
@@ -179,7 +179,7 @@ export function InstagramFeedSection({
   return (
     <section
       id="feed-suka-cerita"
-      className="relative z-[2] bg-[var(--bg-paper)] py-14 sm:py-20"
+      className="relative z-[2] bg-[var(--bg-paper)] py-14 sm:py-20 scroll-mt-24 md:scroll-mt-20"
     >
       <div className="site-container">
         {/* Header Profil Mini Publik (100% bebas tombol admin) */}
@@ -205,9 +205,20 @@ export function InstagramFeedSection({
                 <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-ink tracking-[-0.01em]">
                   Feed <span className="italic font-normal">Suka Cerita</span>
                 </h2>
-                <span className="font-mono text-[11px] text-terracotta tracking-[0.04em]">
-                  {settings.username || "@sukacerita"}
-                </span>
+                {profileUrl ? (
+                  <a
+                    href={profileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-sans text-xs font-medium text-terracotta hover:underline tracking-[0.02em]"
+                  >
+                    {settings.username || "@sukacerita"}
+                  </a>
+                ) : (
+                  <span className="font-sans text-xs font-medium text-terracotta tracking-[0.02em]">
+                    {settings.username || "@sukacerita"}
+                  </span>
+                )}
               </div>
               <p className="text-xs sm:text-sm text-ink-soft leading-relaxed max-w-[54ch]">
                 {settings.bio ||
@@ -282,7 +293,7 @@ export function InstagramFeedSection({
             </p>
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
+          <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-[18px]">
             {filteredPosts.map((post, idx) => {
               const firstSlide = post.slides[0];
               const coverUrl = post.coverImageUrl || firstSlide?.imageUrl;
@@ -341,7 +352,7 @@ export function InstagramFeedSection({
                         >
                           {/* Label atas kartu ringkas (maks 2 kata pendek, tidak terpotong) */}
                           <div className="pr-6 shrink-0">
-                            <span className="block font-mono text-[8.5px] sm:text-[9.5px] uppercase tracking-[0.14em] opacity-80 whitespace-nowrap overflow-hidden text-ellipsis">
+                            <span className="block font-sans font-medium tabular-nums text-[9px] sm:text-[10px] uppercase tracking-[0.11em] opacity-80 whitespace-nowrap overflow-hidden text-ellipsis">
                               {topLabel}
                             </span>
                           </div>
@@ -354,7 +365,7 @@ export function InstagramFeedSection({
                           </div>
 
                           <div
-                            className={`pt-2.5 border-t ${fallback.border} shrink-0 font-mono text-[8px] sm:text-[9px] uppercase tracking-[0.14em] opacity-75 whitespace-nowrap overflow-hidden text-ellipsis`}
+                            className={`pt-2.5 border-t ${fallback.border} shrink-0 font-sans font-medium text-[8.5px] sm:text-[9.5px] uppercase tracking-[0.1em] opacity-75 whitespace-nowrap overflow-hidden text-ellipsis`}
                           >
                             Suka Cerita · {authorName}
                           </div>
@@ -395,7 +406,7 @@ export function InstagramFeedSection({
                           {post.caption}
                         </p>
                       </div>
-                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#E0866E]">
+                      <span className="font-sans font-medium tabular-nums text-[10.5px] uppercase tracking-[0.12em] text-[#D69079]">
                         {isCarousel
                           ? `Geser · ${post.slides.length} slide`
                           : "Lihat Post"}
@@ -409,33 +420,34 @@ export function InstagramFeedSection({
         )}
       </div>
 
-      {/* Lightbox Modal Postingan */}
-      <AnimatePresence>
-        {activePost && (
-          <FeedPostModal
-            key={activePost.id}
-            post={activePost}
-            username={settings.username || "@sukacerita"}
-            avatarUrl={settings.avatar_url}
-            authorName={authorName}
-            isFavorite={favorites.includes(activePost.id)}
-            onToggleFavorite={toggleFavorite}
-            hasPrevPost={activePostIndex > 0}
-            hasNextPost={activePostIndex < filteredPosts.length - 1}
-            onPrevPost={() => {
-              if (activePostIndex > 0) {
-                setActivePostId(filteredPosts[activePostIndex - 1].id);
-              }
-            }}
-            onNextPost={() => {
-              if (activePostIndex < filteredPosts.length - 1) {
-                setActivePostId(filteredPosts[activePostIndex + 1].id);
-              }
-            }}
-            onClose={handleCloseModal}
-          />
-        )}
-      </AnimatePresence>
+      {/* Editorial PostViewer 60:40 (React Portal + 7-Stage Deep Reveal) */}
+      <PostViewer
+        post={activePost}
+        username={settings.username || "@sukacerita"}
+        profileUrl={profileUrl || undefined}
+        avatarUrl={settings.avatar_url}
+        authorName={authorName}
+        isFavorite={activePost ? favorites.includes(activePost.id) : false}
+        onToggleFavorite={toggleFavorite}
+        hasPrevPost={activePostIndex > 0}
+        hasNextPost={
+          activePostIndex >= 0 && activePostIndex < filteredPosts.length - 1
+        }
+        onPrevPost={() => {
+          if (activePostIndex > 0) {
+            setActivePostId(filteredPosts[activePostIndex - 1].id);
+          }
+        }}
+        onNextPost={() => {
+          if (
+            activePostIndex >= 0 &&
+            activePostIndex < filteredPosts.length - 1
+          ) {
+            setActivePostId(filteredPosts[activePostIndex + 1].id);
+          }
+        }}
+        onClose={handleCloseModal}
+      />
     </section>
   );
 }

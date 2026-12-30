@@ -4,7 +4,10 @@
   /* Warna Permukaan & Teks — Mode Terang (Warm Ivory Editorial) */
   --bg-paper: #f7f4ec;
   --bg-surface: #fffdf9;
-  --bg-subtle: #efe9de;
+  --bg-subtle: #ede7da;
+  --ro-surface: rgba(245, 241, 232, 0.96);
+  --ro-surface-aside: rgba(237, 231, 218, 0.78);
+  --ro-ink: #29251f;
   --bg-header: rgba(247, 244, 236, 0.86);
   --nav-border-top: rgba(29, 27, 24, 0.06);
   --nav-border-scrolled: rgba(29, 27, 24, 0.12);
@@ -12,15 +15,17 @@
   --nav-util-border: rgba(29, 27, 24, 0.14);
   --text-ink: #1d1b18;
   --text-muted: #5e574e;
-  --border-hairline: #ddd4c6;
+  --text-subtle: #81786d;
+  --text-subtle-aa: #635b51;
+  --border-hairline: #d8d0c2;
 
-  /* Aksen Sastra (selaras dengan sampul Cerpen, Novel, Puisi) */
-  --accent-terracotta: #9c3b26;
-  --accent-terracotta-dark: #82301e;
-  --accent-slate: #344e51;
-  --accent-ochre: #7f6330;
+  /* Aksen Sastra (terbatas & selaras dengan sampul Cerpen, Novel, Puisi) */
+  --accent-terracotta: #965b48;
+  --accent-terracotta-dark: #7d4938;
+  --accent-slate: #314a4d;
+  --accent-ochre: #7d6130;
   --btn-bg: #1d1b18;
-  --btn-text: #f7f3ec;
+  --btn-text: #f7f4ec;
 
   /* Elevasi & Gerak */
   --shadow-paper: 0 18px 36px -18px rgba(29, 27, 24, 0.22),
@@ -36,11 +41,11 @@
   /* Alias kompatibilitas token Tailwind proyek */
   --bg-cream: var(--bg-paper);
   --bg-band: var(--bg-subtle);
-  --bg-sand: #e7dfd1;
+  --bg-sand: #e5ddd0;
   --surface-hover: rgba(29, 27, 24, 0.045);
   --ink-primary: var(--text-ink);
   --ink-secondary: var(--text-muted);
-  --ink-muted: #686157;
+  --ink-muted: var(--text-subtle-aa);
   --border-warm: var(--border-hairline);
   --border-strong: rgba(29, 27, 24, 0.26);
 
@@ -63,6 +68,9 @@ html[data-theme="night"] {
   --bg-paper: #161412;
   --bg-surface: #1f1c19;
   --bg-subtle: #282420;
+  --ro-surface: rgba(30, 27, 23, 0.96);
+  --ro-surface-aside: rgba(40, 36, 32, 0.82);
+  --ro-ink: #ece5d8;
   --bg-header: rgba(22, 20, 18, 0.88);
   --nav-border-top: rgba(236, 229, 216, 0.06);
   --nav-border-scrolled: rgba(236, 229, 216, 0.14);
@@ -70,10 +78,12 @@ html[data-theme="night"] {
   --nav-util-border: rgba(236, 229, 216, 0.16);
   --text-ink: #ece5d8;
   --text-muted: #aba294;
-  --border-hairline: #322d28;
+  --text-subtle: #968d80;
+  --text-subtle-aa: #aba294;
+  --border-hairline: #38322b;
 
-  --accent-terracotta: #e0866e;
-  --accent-terracotta-dark: #c96f58;
+  --accent-terracotta: #d69079;
+  --accent-terracotta-dark: #bd7862;
   --accent-slate: #82aeb2;
   --accent-ochre: #d1b174;
   --btn-bg: #ece5d8;
@@ -88,7 +98,7 @@ html[data-theme="night"] {
   --surface-hover: rgba(236, 229, 216, 0.055);
   --ink-primary: var(--text-ink);
   --ink-secondary: var(--text-muted);
-  --ink-muted: #9a9082;
+  --ink-muted: var(--text-subtle-aa);
   --border-warm: var(--border-hairline);
   --border-strong: rgba(236, 229, 216, 0.26);
 
@@ -176,11 +186,12 @@ button {
   display: none;
 }
 
-/* Editorial Metadata & Small-Caps */
+/* Editorial Metadata & Small-Caps (DM Sans + tabular-nums, bukan monospace developer) */
 .editorial-meta {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.14em;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
 }
@@ -319,25 +330,6 @@ button {
   .ticker-container:focus-within .animate-colophon-ticker {
     animation-play-state: paused;
   }
-}
-
-/* Progress bar linear untuk Story Viewer 9:16 */
-@keyframes story-progress-fill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-.story-progress-bar {
-  transform-origin: left center;
-  animation: story-progress-fill var(--story-dur, 5500ms) linear forwards;
-}
-
-.story-progress-bar[data-paused="true"] {
-  animation-play-state: paused;
 }
 
 /* Double-tap heart lembut (tanpa bounce kartun) */
@@ -558,7 +550,6 @@ html[data-tab-hidden="true"] .poetry-branch-sway {
   .paper-particle-item,
   .seal-spin-slow,
   .poetry-branch-sway,
-  .story-progress-bar,
   .animate-heart-burst {
     animation: none !important;
     animation-play-state: paused !important;

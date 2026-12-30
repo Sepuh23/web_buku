@@ -130,7 +130,7 @@ export function CategoryIndex({
   return (
     <section
       id="kategori-bacaan"
-      className="relative z-[2] py-14 sm:py-18 lg:py-22 bg-[var(--bg-paper)] border-t border-border-warm"
+      className="relative z-[2] py-14 sm:py-18 lg:py-22 bg-[var(--bg-paper)] border-t border-border-warm scroll-mt-24 md:scroll-mt-20"
     >
       <div className="site-container">
         {/* Header Section — fail-open (tidak pernah sembunyi di opacity: 0) */}
@@ -241,7 +241,7 @@ export function CategoryIndex({
                   <div className="relative z-10 md:hidden flex flex-col gap-1.5 py-5 pl-4 pr-1">
                     <div className="flex items-baseline justify-between gap-3">
                       <div className="flex items-baseline min-w-0">
-                        <span className="font-mono tabular-nums text-xs text-ink-muted opacity-70 mr-2.5 shrink-0">
+                        <span className="font-sans font-medium tabular-nums text-xs text-ink-muted opacity-75 mr-2.5 shrink-0">
                           {indexLabel}
                         </span>
                         <h3 className="font-serif text-2xl font-semibold text-ink truncate">
@@ -249,7 +249,7 @@ export function CategoryIndex({
                         </h3>
                       </div>
 
-                      <span className="inline-flex items-center gap-1.5 font-mono uppercase tabular-nums whitespace-nowrap text-[11px] tracking-[0.12em] text-ink-muted shrink-0">
+                      <span className="inline-flex items-center gap-1.5 font-sans font-medium uppercase tabular-nums whitespace-nowrap text-[11px] tracking-[0.1em] text-ink-muted shrink-0">
                         <span>{countLabel} karya</span>
                         <ArrowRight className="w-3.5 h-3.5 text-terracotta" />
                       </span>
