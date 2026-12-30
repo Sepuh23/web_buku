@@ -2,16 +2,20 @@ import {
   getAdminChaptersByWorkId as repoGetAdminChaptersByWorkId,
   getAdminContactMessages as repoGetAdminContactMessages,
   getAdminDashboardStats as repoGetAdminDashboardStats,
+  getAdminFeedPosts as repoGetAdminFeedPosts,
   getAdminSiteSettings as repoGetAdminSiteSettings,
   getAdminTaxonomies as repoGetAdminTaxonomies,
   getAdminWorkById as repoGetAdminWorkById,
   getAdminWorks as repoGetAdminWorks,
+  getInstagramSettings as repoGetInstagramSettings,
 } from "@/lib/repository";
 import type {
   Category,
   Chapter,
   ContactMessage,
+  FeedPost,
   Genre,
+  InstagramSettings,
   SiteSettings,
   Tag,
   WorkWithRelations,
@@ -51,4 +55,12 @@ export async function getAdminSiteSettings(): Promise<SiteSettings> {
 
 export async function getAdminContactMessages(): Promise<ContactMessage[]> {
   return repoGetAdminContactMessages();
+}
+
+export async function getAdminInstagramSettings(): Promise<InstagramSettings> {
+  return repoGetInstagramSettings();
+}
+
+export async function getAdminFeedPosts(): Promise<FeedPost[]> {
+  return repoGetAdminFeedPosts();
 }

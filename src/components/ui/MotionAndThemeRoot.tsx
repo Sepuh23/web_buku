@@ -11,9 +11,8 @@ const SITE_THEME_EVENT = "suka-cerita:site-theme-change";
 function getSiteThemeSnapshot(): SiteTheme {
   if (typeof window === "undefined") return "warm";
   try {
-    return window.localStorage.getItem(SITE_THEME_KEY) === "night"
-      ? "night"
-      : "warm";
+    const stored = window.localStorage.getItem(SITE_THEME_KEY);
+    return stored === "night" || stored === "dark" ? "night" : "warm";
   } catch {
     return "warm";
   }
@@ -37,12 +36,12 @@ function subscribeSiteTheme(callback: () => void): () => void {
 export function setSiteTheme(next: SiteTheme) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(SITE_THEME_KEY, next);
+    window.localStorage.setItem(SITE_THEME_KEY, next === "night" ? "dark" : "warm");
   } catch {
     // Abaikan jika penyimpanan lokal dibatasi
   }
   if (next === "night") {
-    document.documentElement.setAttribute("data-theme", "night");
+    document.documentElement.setAttribute("data-theme", "dark");
   } else {
     document.documentElement.removeAttribute("data-theme");
   }
@@ -68,7 +67,7 @@ export function MotionAndThemeRoot({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (theme === "night") {
-      document.documentElement.setAttribute("data-theme", "night");
+      document.documentElement.setAttribute("data-theme", "dark");
     } else {
       document.documentElement.removeAttribute("data-theme");
     }

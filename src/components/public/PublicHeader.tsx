@@ -11,10 +11,21 @@ import { useSmoothScroll } from "@/components/SmoothScrollProvider";
 import { triggerMicroHaptic } from "@/lib/haptics";
 
 const LINKS = [
-  { num: "01", href: "/", label: "Beranda" },
-  { num: "02", href: "/katalog", label: "Katalog" },
-  { num: "03", href: "/tentang", label: "Tentang Penulis" },
-  { num: "04", href: "/kontak", label: "Kontak" },
+  { num: "01", href: "/", label: "Beranda", shortLabel: "Beranda" },
+  {
+    num: "02",
+    href: "/#feed-suka-cerita",
+    label: "Feed IG",
+    shortLabel: "Feed IG",
+  },
+  { num: "03", href: "/katalog", label: "Katalog", shortLabel: "Katalog" },
+  {
+    num: "04",
+    href: "/tentang",
+    label: "Tentang Penulis",
+    shortLabel: "Tentang",
+  },
+  { num: "05", href: "/kontak", label: "Kontak", shortLabel: "Kontak" },
 ];
 
 const QUICK_CATEGORIES = [
@@ -31,6 +42,7 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
     stop: stopSmoothScroll,
     start: startSmoothScroll,
     setOverlayOpen,
+    scrollTo,
   } = useSmoothScroll();
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -70,7 +82,6 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
     };
   }, []);
 
-  // Sinkronisasi body scroll lock, Lenis, dan visibilitas BackToTopStamp
   useEffect(() => {
     const anyOpen = menuOpen || searchOpen;
     setOverlayOpen(anyOpen);
@@ -89,10 +100,20 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+      const isEditable =
+        tag === "input" ||
+        tag === "textarea" ||
+        tag === "select" ||
+        (e.target as HTMLElement | null)?.isContentEditable;
+
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setMenuOpen(false);
         setSearchOpen((prev) => !prev);
+      } else if (e.key === "/" && !isEditable && !searchOpen && !menuOpen) {
+        e.preventDefault();
+        setSearchOpen(true);
       } else if (e.key === "Escape") {
         setSearchOpen(false);
         setMenuOpen(false);
@@ -100,7 +121,7 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [searchOpen, menuOpen]);
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -110,8 +131,21 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
     return () => window.clearTimeout(timer);
   }, [searchOpen]);
 
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+  const isActive = (href: string) => {
+    if (href === "/#feed-suka-cerita") return false;
+    return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  };
+
+  function handleNavClick(
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) {
+    setMenuOpen(false);
+    if (href === "/#feed-suka-cerita" && pathname === "/") {
+      e.preventDefault();
+      scrollTo("#feed-suka-cerita", { offset: -72 });
+    }
+  }
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -124,7 +158,7 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
 
   return (
     <>
-      {/* Scroll Progress Hairline 2px warna terakota */}
+      {/* Scroll Progress Hairline 2px */}
       <motion.div
         aria-hidden="true"
         className="fixed top-0 left-0 right-0 z-50 h-[2px] origin-left bg-terracotta"
@@ -132,14 +166,21 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
       />
 
       <header
-        className={`sticky top-0 z-40 pt-[env(safe-area-inset-top)] border-b border-border-warm transition-colors duration-200 ${
+        style={
           scrolled
-            ? "bg-cream/96 md:bg-cream/92 md:backdrop-blur-[5px]"
-            : "bg-cream"
+            ? {
+                backgroundColor: "var(--bg-header)",
+                backdropFilter: "blur(10px)",
+                WebkitBackdropFilter: "blur(10px)",
+              }
+            : { backgroundColor: "var(--bg-paper)" }
+        }
+        className={`sticky top-0 z-40 pt-[env(safe-area-inset-top)] border-b transition-[background-color,border-color] duration-200 ${
+          scrolled ? "border-border-warm" : "border-border-warm/60"
         }`}
       >
-        <div className="site-container h-[56px] sm:h-[60px] md:h-16 flex items-center justify-between gap-2.5">
-          {/* Masthead Wordmark — bersih 1 baris stabil di 320px+ */}
+        <div className="site-container h-[56px] sm:h-[60px] md:h-[66px] flex items-center justify-between gap-3">
+          {/* Masthead Wordmark */}
           <Link
             href="/"
             onClick={() => setMenuOpen(false)}
@@ -154,20 +195,20 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
               />
             ) : (
               <>
-                <span className="font-serif text-[1.2rem] sm:text-2xl font-semibold tracking-tight text-ink group-hover:text-terracotta transition-colors truncate">
+                <span className="font-serif text-[1.45rem] sm:text-[1.75rem] font-semibold tracking-[-0.01em] text-ink group-hover:text-terracotta transition-colors truncate">
                   {settings.site_name}
                 </span>
-                <span className="hidden min-[400px]:inline font-serif italic text-xs text-ink-muted truncate">
+                <span className="hidden min-[420px]:inline font-serif italic text-[13px] text-ink-soft truncate">
                   oleh {settings.author_name}
                 </span>
               </>
             )}
           </Link>
 
-          {/* Desktop Navigation — Garis bawah tinta meluncur (unik di desktop, 0 duplikat layoutId) */}
+          {/* Desktop Navigation — Garis bawah aktif halus (scaleX / layoutId) */}
           <nav
             aria-label="Navigasi utama"
-            className="hidden md:flex items-center gap-7 h-full"
+            className="hidden md:flex items-center gap-6 lg:gap-7 h-full"
           >
             {LINKS.map((link) => {
               const active = isActive(link.href);
@@ -175,7 +216,8 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`relative h-full inline-flex items-center text-[13px] tracking-[0.02em] transition-colors ${
+                  onClick={(e) => handleNavClick(e, link.href)}
+                  className={`relative h-full inline-flex items-center text-[13px] tracking-[0.015em] transition-colors ${
                     active
                       ? "text-ink font-medium"
                       : "text-ink-soft hover:text-ink"
@@ -186,11 +228,10 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
                     <motion.span
                       layoutId="masthead-ink-underline"
                       transition={{
-                        type: "spring",
-                        stiffness: 240,
-                        damping: 28,
+                        duration: 0.34,
+                        ease: [0.22, 1, 0.36, 1],
                       }}
-                      className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-terracotta"
+                      className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-terracotta origin-left"
                     />
                   )}
                 </Link>
@@ -198,7 +239,7 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
             })}
           </nav>
 
-          {/* Sisi Kanan: semua target sentuh minimal 44×44px di HP */}
+          {/* Sisi Kanan: Cari Karya ⌘K & Mode Malam */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
@@ -208,9 +249,9 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
                 setSearchOpen(true);
               }}
               aria-label="Cari karya"
-              className="inline-flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] md:min-h-[36px] md:min-w-0 px-2.5 py-1.5 rounded-[3px] border border-border-warm bg-paper hover:border-border-strong active:scale-[0.96] text-ink-soft hover:text-ink text-xs transition-all cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 min-w-[42px] min-h-[40px] md:min-h-[36px] md:min-w-0 px-2.5 py-1.5 rounded-[4px] border border-border-warm bg-paper hover:border-border-strong active:scale-[0.97] text-ink-soft hover:text-ink text-xs transition-all cursor-pointer"
             >
-              <Search className="w-[18px] h-[18px] md:w-3.5 md:h-3.5 text-terracotta" />
+              <Search className="w-[17px] h-[17px] md:w-3.5 md:h-3.5 text-terracotta" />
               <span className="hidden md:inline">Cari Karya</span>
               <kbd className="hidden lg:inline font-mono text-[10px] text-ink-muted pl-1.5 border-l border-border-warm">
                 ⌘K
@@ -227,10 +268,10 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
               }}
               aria-label={menuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
               aria-expanded={menuOpen}
-              className="md:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-[3px] border border-border-warm bg-paper active:scale-[0.96] text-ink transition-transform cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-[4px] border border-border-warm bg-paper active:scale-[0.96] text-ink transition-transform cursor-pointer"
             >
               {menuOpen ? (
-                <X className="w-[18px] h-[18px]" />
+                <X className="w-[17px] h-[17px]" />
               ) : (
                 <span
                   aria-hidden="true"
@@ -244,9 +285,38 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
             </button>
           </div>
         </div>
+
+        {/* Bar Navigasi Mobile Satu Baris Horizontal (360px rapi tanpa terpotong/menumpuk) */}
+        <nav
+          aria-label="Navigasi cepat ponsel"
+          className="md:hidden border-t border-border-warm/60 overflow-x-auto scrollbar-none"
+        >
+          <div className="site-container flex items-center gap-5 h-10 whitespace-nowrap">
+            {LINKS.map((link) => {
+              const active = isActive(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={(e) => handleNavClick(e, link.href)}
+                  className={`relative h-full inline-flex items-center text-xs tracking-[0.015em] shrink-0 transition-colors ${
+                    active
+                      ? "text-terracotta font-medium"
+                      : "text-ink-soft hover:text-ink"
+                  }`}
+                >
+                  <span>{link.shortLabel}</span>
+                  {active && (
+                    <span className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-terracotta" />
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
       </header>
 
-      {/* Editorial Mobile Navigation Drawer (Panel Kertas Solid, overscroll-contain) */}
+      {/* Editorial Mobile Navigation Drawer */}
       <AnimatePresence>
         {menuOpen && (
           <div className="md:hidden fixed inset-0 z-50 flex justify-end">
@@ -278,7 +348,7 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
                     type="button"
                     onClick={() => setMenuOpen(false)}
                     aria-label="Tutup menu"
-                    className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-[3px] border border-border-warm bg-paper text-ink active:scale-[0.96] cursor-pointer"
+                    className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-[4px] border border-border-warm bg-paper text-ink active:scale-[0.96] cursor-pointer"
                   >
                     <X className="w-[18px] h-[18px]" />
                   </button>
@@ -301,7 +371,7 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
                         >
                           <Link
                             href={link.href}
-                            onClick={() => setMenuOpen(false)}
+                            onClick={(e) => handleNavClick(e, link.href)}
                             className={`flex items-baseline justify-between py-4 active:bg-[var(--surface-hover)] transition-colors ${
                               active ? "text-terracotta" : "text-ink"
                             }`}
@@ -347,7 +417,7 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
         )}
       </AnimatePresence>
 
-      {/* Quick Search: Bottom Sheet di HP (< md), Dialog Tengah di Desktop (md+) */}
+      {/* Quick Search Bottom Sheet / Dialog */}
       <AnimatePresence>
         {searchOpen && (
           <motion.div
@@ -359,17 +429,16 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
             onClick={() => setSearchOpen(false)}
           >
             <motion.div
-              initial={{ opacity: 0, y: 36 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 28 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0, y: 24, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 20, scale: 0.98 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
               role="dialog"
               aria-modal="true"
               aria-label="Pencarian katalog"
-              className="w-full md:max-w-lg bg-paper border-t md:border border-border-warm rounded-t-[10px] md:rounded-[3px] px-5 pt-3 md:pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] md:pb-5 overscroll-contain shadow-[0_-12px_32px_-12px_rgba(30,26,22,0.3)] md:shadow-[0_18px_40px_-16px_rgba(30,26,22,0.35)]"
+              className="w-full md:max-w-lg bg-paper border-t md:border border-border-warm rounded-t-[8px] md:rounded-[6px] px-5 pt-3 md:pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] md:pb-5 overscroll-contain shadow-[var(--shadow-paper)]"
             >
-              {/* Handle pegangan tipis khusus mobile bottom sheet */}
               <div
                 aria-hidden="true"
                 className="md:hidden w-10 h-1 rounded-full bg-border-strong mx-auto mb-4"
@@ -410,12 +479,12 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
                           triggerMicroHaptic(6);
                           setSearchOpen(false);
                         }}
-                        className="flex items-baseline gap-2 px-3 min-h-[44px] items-center rounded-[2px] border border-border-warm bg-cream hover:border-terracotta active:scale-[0.97] text-xs text-ink transition-all"
+                        className="flex items-baseline gap-2 px-3 min-h-[44px] items-center rounded-[4px] border border-border-warm bg-cream hover:border-terracotta active:scale-[0.97] text-xs text-ink transition-all"
                       >
                         <span className="font-mono text-[10px] text-ink-muted">
                           {cat.num}
                         </span>
-                        <span className="font-serif text-sm font-medium">
+                        <span className="font-serif text-base font-medium">
                           {cat.label}
                         </span>
                       </Link>
@@ -425,11 +494,15 @@ export function PublicHeader({ settings }: { settings: SiteSettings }) {
 
                 <div className="flex items-center justify-between pt-3 border-t border-border-warm">
                   <span className="editorial-meta text-[10px] text-ink-muted hidden md:inline">
-                    ESC untuk tutup
+                    ESC untuk tutup · Tekan / untuk cari
                   </span>
                   <button
                     type="submit"
-                    className="w-full md:w-auto min-h-[46px] md:min-h-[38px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[3px] bg-ink hover:bg-terracotta active:scale-[0.97] text-cream text-xs font-medium tracking-wide transition-all cursor-pointer"
+                    style={{
+                      backgroundColor: "var(--btn-bg)",
+                      color: "var(--btn-text)",
+                    }}
+                    className="w-full md:w-auto min-h-[46px] md:min-h-[38px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[4px] hover:opacity-90 active:scale-[0.97] text-xs font-medium tracking-wide transition-all cursor-pointer"
                   >
                     <span>Telusuri Katalog</span>
                     <ArrowRight className="w-3.5 h-3.5" />

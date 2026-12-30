@@ -1,34 +1,34 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import {
+  Cormorant_Garamond,
   JetBrains_Mono,
-  Lora,
-  Newsreader,
+  Literata,
   Plus_Jakarta_Sans,
 } from "next/font/google";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import { MotionAndThemeRoot } from "@/components/ui/MotionAndThemeRoot";
 import "./globals.css";
 
-const newsreader = Newsreader({
+const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
-  variable: "--font-newsreader",
+  variable: "--font-cormorant",
   display: "swap",
 });
 
-const lora = Lora({
+const literata = Literata({
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
+  weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
-  variable: "--font-lora",
+  variable: "--font-literata",
   display: "swap",
 });
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-plus-jakarta",
   display: "swap",
 });
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
   },
 };
 
-const THEME_PREPAINT_SCRIPT = `(function(){try{if(localStorage.getItem('suka_cerita_site_theme_v1')==='night'){document.documentElement.setAttribute('data-theme','night');}}catch(e){}})();`;
+const THEME_PREPAINT_SCRIPT = `(function(){try{var v=localStorage.getItem('suka_cerita_site_theme_v1');if(v==='night'||v==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -75,7 +75,7 @@ export default function RootLayout({
       lang="id"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${newsreader.variable} ${lora.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full`}
+      className={`${cormorant.variable} ${literata.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full`}
     >
       <body className="min-h-full flex flex-col bg-cream text-ink antialiased">
         <Script

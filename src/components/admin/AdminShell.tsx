@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   BookMarked,
   BookOpen,
+  Camera,
   ExternalLink,
   LayoutDashboard,
   LogOut,
@@ -28,6 +29,12 @@ const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/admin/karya", label: "Kelola Karya", icon: BookOpen, exact: false },
   { href: "/admin/unggulan", label: "Karya Unggulan", icon: Star, exact: false },
+  {
+    href: "/admin/feed",
+    label: "Feed Instagram",
+    icon: Camera,
+    exact: false,
+  },
   {
     href: "/admin/taksonomi",
     label: "Kategori, Genre & Tag",

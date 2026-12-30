@@ -123,3 +123,73 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   footer_note: "Seluruh karya tulis di situs ini merupakan hak cipta Ahmad Farel.",
   updated_at: new Date().toISOString(),
 };
+
+export type FeedSource = "graph-api" | "instagram-url" | "manual";
+export type FeedInstagramType = "p" | "reel" | "tv";
+export type FeedMediaType = "IMAGE" | "CAROUSEL_ALBUM" | "VIDEO" | "QUOTE";
+export type FeedHighlightGroup =
+  | "Terbaru"
+  | "Cerpen"
+  | "Novel"
+  | "Puisi"
+  | "Catatan";
+export type FeedAccent = "terracotta" | "slate" | "ochre";
+
+export interface FeedSlide {
+  imageUrl?: string;
+  videoPosterUrl?: string;
+  alt: string;
+  quoteText?: string;
+  sublabel?: string;
+}
+
+export interface FeedPost {
+  id: string;
+  source: FeedSource;
+  instagramMediaId?: string;
+  instagramShortcode?: string;
+  instagramType?: FeedInstagramType;
+  permalink?: string;
+  mediaType: FeedMediaType;
+  accent?: FeedAccent;
+  coverImageUrl?: string;
+  slides: FeedSlide[];
+  caption: string;
+  publishedAt: string;
+  linkedWorkId?: string;
+  linkedWorkSlug?: string;
+  linkedWorkTitle?: string;
+  highlightGroup?: FeedHighlightGroup;
+  isPinned: boolean;
+  isVisible: boolean;
+  isExample: boolean;
+  sortOrder: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface InstagramSettings {
+  id: number;
+  username: string;
+  profile_url: string;
+  bio: string;
+  avatar_url: string | null;
+  show_examples: boolean;
+  hide_empty_categories: boolean;
+  last_synced_at: string | null;
+  last_sync_count: number;
+  updated_at: string;
+}
+
+export const DEFAULT_INSTAGRAM_SETTINGS: InstagramSettings = {
+  id: 1,
+  username: "@sukacerita",
+  profile_url: "",
+  bio: "Potongan naskah, kutipan, dan arsip postingan Instagram karya Ahmad Farel.",
+  avatar_url: null,
+  show_examples: true,
+  hide_empty_categories: false,
+  last_synced_at: null,
+  last_sync_count: 0,
+  updated_at: new Date().toISOString(),
+};

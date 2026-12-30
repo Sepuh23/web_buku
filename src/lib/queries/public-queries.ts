@@ -3,6 +3,7 @@ import {
   DEFAULT_CATALOG_PAGE_SIZE,
   getPublicCatalogPage as repoGetPublicCatalogPage,
   getPublicCatalogWorks as repoGetPublicCatalogWorks,
+  getPublicFeedData as repoGetPublicFeedData,
   getPublicHomeData as repoGetPublicHomeData,
   getPublicSiteSettings as repoGetPublicSiteSettings,
   getPublicTaxonomies as repoGetPublicTaxonomies,
@@ -14,7 +15,9 @@ import {
 import type {
   Category,
   Chapter,
+  FeedPost,
   Genre,
+  InstagramSettings,
   SiteSettings,
   Tag,
   WorkWithRelations,
@@ -66,4 +69,11 @@ export const getPublicWorkBySlug = cache(
     work: WorkWithRelations;
     chapters: Chapter[];
   } | null> => repoGetPublicWorkBySlug(slug)
+);
+
+export const getPublicFeedData = cache(
+  async (): Promise<{
+    settings: InstagramSettings;
+    posts: FeedPost[];
+  }> => repoGetPublicFeedData()
 );

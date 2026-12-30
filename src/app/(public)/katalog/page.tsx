@@ -89,15 +89,23 @@ export default async function CatalogPage({
 
   return (
     <main className="site-container py-10 sm:py-16 space-y-8">
-      <header className="max-w-2xl space-y-2.5 pb-5 border-b border-border-warm">
-        <p className="editorial-meta text-terracotta">Arsip &amp; Indeks</p>
-        <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-ink tracking-[-0.015em]">
-          Katalog <span className="italic font-normal">Karya</span>
-        </h1>
-        <p className="text-sm sm:text-base text-ink-soft leading-relaxed max-w-[54ch]">
-          Telusuri seluruh cerpen, novel, puisi, dan buku yang telah terbit
-          berdasarkan kategori, genre, tag, atau kata kunci pilihan Anda.
-        </p>
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-border-warm">
+        <div className="max-w-2xl space-y-2.5">
+          <p className="editorial-meta text-terracotta">Arsip &amp; Indeks</p>
+          <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-ink tracking-[-0.015em]">
+            Katalog <span className="italic font-normal">Karya</span>
+          </h1>
+          <p className="text-sm sm:text-base text-ink-soft leading-relaxed max-w-[54ch]">
+            Telusuri seluruh cerpen, novel, puisi, dan buku yang telah terbit
+            berdasarkan kategori, genre, tag, atau kata kunci pilihan Anda.
+          </p>
+        </div>
+        <Link
+          href="/#feed-suka-cerita"
+          className="ink-underline self-start sm:self-auto editorial-meta text-ink-soft hover:text-terracotta transition-colors py-1"
+        >
+          Lihat Feed IG →
+        </Link>
       </header>
 
       <CatalogFilterBar

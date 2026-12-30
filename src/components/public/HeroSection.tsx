@@ -9,11 +9,12 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import type { SiteSettings, WorkWithRelations } from "@/types/database";
 import { HeroBookDeck } from "@/components/public/HeroBookDeck";
 import { HeroPaperParticles } from "@/components/public/HeroPaperParticles";
 import { RotatingLiterarySeal } from "@/components/public/RotatingLiterarySeal";
+import { useSmoothScroll } from "@/components/SmoothScrollProvider";
 import { triggerMicroHaptic } from "@/lib/haptics";
 
 interface HeroSectionProps {
@@ -24,13 +25,14 @@ interface HeroSectionProps {
 export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const ctaRef = useRef<HTMLDivElement | null>(null);
+  const { scrollTo } = useSmoothScroll();
   const [isDesktop, setIsDesktop] = useState(false);
   const [canHover, setCanHover] = useState(false);
 
   const magX = useMotionValue(0);
   const magY = useMotionValue(0);
-  const smoothMagX = useSpring(magX, { stiffness: 240, damping: 20 });
-  const smoothMagY = useSpring(magY, { stiffness: 240, damping: 20 });
+  const smoothMagX = useSpring(magX, { stiffness: 240, damping: 24 });
+  const smoothMagY = useSpring(magY, { stiffness: 240, damping: 24 });
 
   useEffect(() => {
     const mqDesktop = window.matchMedia("(min-width: 768px)");
@@ -53,23 +55,22 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
     offset: ["start start", "end start"],
   });
 
-  // Layered parallax: penuh di desktop, diredam maks ±18px di HP agar 60fps
+  // Parallax vertikal sangat halus (maks 18-24px di desktop, diredam di mobile)
   const bgParallaxY = useTransform(
     scrollYProgress,
     [0, 1],
-    [0, isDesktop ? 44 : 18]
+    [0, isDesktop ? 24 : 12]
   );
   const textParallaxY = useTransform(
     scrollYProgress,
     [0, 1],
-    [0, isDesktop ? 24 : 10]
+    [0, isDesktop ? 16 : 6]
   );
   const deckParallaxY = useTransform(
     scrollYProgress,
     [0, 1],
-    [0, isDesktop ? -26 : -14]
+    [0, isDesktop ? -18 : -8]
   );
-  const heroFade = useTransform(scrollYProgress, [0, 0.92], [1, 0.78]);
 
   const eyebrowText =
     settings.hero_eyebrow?.trim() || "Katalog & Ruang Baca Online";
@@ -80,10 +81,10 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
   function handleCtaMouseMove(e: React.MouseEvent<HTMLDivElement>) {
     if (!canHover || !ctaRef.current) return;
     const rect = ctaRef.current.getBoundingClientRect();
-    const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.14;
-    const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.18;
-    magX.set(Math.max(-9, Math.min(9, dx)));
-    magY.set(Math.max(-6, Math.min(6, dy)));
+    const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.12;
+    const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.14;
+    magX.set(Math.max(-8, Math.min(8, dx)));
+    magY.set(Math.max(-5, Math.min(5, dy)));
   }
 
   function handleCtaMouseLeave() {
@@ -94,9 +95,9 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
   return (
     <section
       ref={sectionRef}
-      className="relative overflow-hidden py-9 sm:py-16 lg:py-24"
+      className="relative overflow-hidden bg-cream pt-10 pb-14 sm:pt-16 sm:pb-20 lg:pt-24 lg:pb-24"
     >
-      {/* Lapisan Latar: Partikel Lembaran Kertas & Daun */}
+      {/* Lapisan Latar: Partikel Lembaran Kertas & Daun (terkurung penuh di dalam Hero) */}
       <motion.div
         style={{ y: bgParallaxY }}
         className="pointer-events-none absolute inset-0 z-0"
@@ -104,14 +105,34 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
         <HeroPaperParticles />
       </motion.div>
 
+      {/* Masking Kertas Kiri (menjamin kontras WCAG AA di belakang teks) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 w-full lg:w-[62%] z-[1]"
+        style={{
+          background:
+            "linear-gradient(90deg, var(--bg-paper) 0%, var(--bg-paper) 64%, transparent 100%)",
+          opacity: 0.78,
+        }}
+      />
+
+      {/* Masking Fade Vertikal Wajib di Batas Bawah Hero menuju var(--bg-paper) solid */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-20 z-[2]"
+        style={{
+          background:
+            "linear-gradient(180deg, transparent 0%, var(--bg-paper) 92%)",
+        }}
+      />
+
       <div className="site-container relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-10 lg:gap-x-10 items-center">
-          {/* Kolom Kiri (~58%) — Paint-First LCP (teks langsung tampil sejak HTML awal!) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-12 lg:gap-x-10 items-center">
+          {/* Kolom Kiri (~56%) — Paint-First LCP, Stagger 60ms */}
           <motion.div
-            style={{ y: textParallaxY, opacity: isDesktop ? heroFade : 1 }}
+            style={{ y: textParallaxY }}
             className="order-1 lg:col-span-7 space-y-5 sm:space-y-6"
           >
-            {/* Garis eyebrow menarik dari kiri ke kanan */}
             <div className="flex items-center gap-2.5 font-mono uppercase text-[11px] tracking-[0.14em] leading-relaxed text-terracotta">
               <motion.span
                 aria-hidden="true"
@@ -124,9 +145,8 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
               <span>Edisi Perdana · {eyebrowText}</span>
             </div>
 
-            {/* Judul Paint-First (opacity 0.99 -> 1, y: 14 -> 0 agar LCP instan!) */}
-            <div className="space-y-2">
-              <h1 className="font-serif text-[clamp(2.35rem,11vw,4.6rem)] font-semibold text-ink leading-[1.03] tracking-[-0.02em] flex flex-wrap gap-x-[0.26em]">
+            <div className="space-y-1.5">
+              <h1 className="font-serif text-[clamp(2.8rem,11vw,5rem)] font-semibold text-ink leading-[1.02] tracking-[-0.02em] flex flex-wrap gap-x-[0.22em]">
                 {titleWords.map((word, idx) => (
                   <span
                     key={`${word}-${idx}`}
@@ -137,8 +157,8 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
                       initial={{ y: 14 }}
                       animate={{ y: 0 }}
                       transition={{
-                        duration: 0.52,
-                        delay: idx * 0.07,
+                        duration: 0.55,
+                        delay: idx * 0.06,
                         ease: [0.22, 1, 0.36, 1],
                       }}
                     >
@@ -149,42 +169,42 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
               </h1>
 
               <motion.p
-                initial={{ y: 10 }}
+                initial={{ y: 12 }}
                 animate={{ y: 0 }}
                 transition={{
-                  duration: 0.45,
-                  delay: 0.14,
+                  duration: 0.52,
+                  delay: 0.12,
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                className="font-serif italic text-xl sm:text-2xl text-ink-soft"
+                className="font-serif italic text-2xl sm:text-[1.75rem] text-ink-soft"
               >
                 oleh {settings.author_name}
               </motion.p>
             </div>
 
             <motion.p
-              initial={{ y: 10 }}
+              initial={{ y: 12 }}
               animate={{ y: 0 }}
               transition={{
-                duration: 0.45,
-                delay: 0.22,
+                duration: 0.52,
+                delay: 0.18,
                 ease: [0.22, 1, 0.36, 1],
               }}
-              className="text-sm sm:text-base text-ink-soft leading-[1.8] max-w-[52ch]"
+              className="text-sm sm:text-base text-ink-soft leading-[1.8] max-w-[50ch]"
             >
               {settings.hero_subtitle}
             </motion.p>
 
-            {/* CTA ramah jempol + Seal interaktif */}
+            {/* CTA Editorial */}
             <motion.div
-              initial={{ y: 10 }}
+              initial={{ y: 12 }}
               animate={{ y: 0 }}
               transition={{
-                duration: 0.45,
-                delay: 0.3,
+                duration: 0.52,
+                delay: 0.24,
                 ease: [0.22, 1, 0.36, 1],
               }}
-              className="pt-2 flex flex-wrap items-center gap-4 sm:gap-6"
+              className="pt-2 flex flex-wrap items-center gap-3.5 sm:gap-5"
             >
               <div
                 ref={ctaRef}
@@ -194,12 +214,16 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
               >
                 <motion.div
                   style={canHover ? { x: smoothMagX, y: smoothMagY } : undefined}
-                  whileTap={{ scale: 0.96 }}
+                  whileTap={{ scale: 0.97 }}
                 >
                   <Link
                     href="/katalog"
                     onClick={() => triggerMicroHaptic(6)}
-                    className="group w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-3 px-6 py-3 rounded-[3px] bg-ink hover:bg-terracotta text-cream text-sm font-medium tracking-[0.03em] transition-colors duration-200"
+                    style={{
+                      backgroundColor: "var(--btn-bg)",
+                      color: "var(--btn-text)",
+                    }}
+                    className="group w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-3 px-6 py-3 rounded-[4px] hover:opacity-90 text-sm font-medium tracking-[0.02em] transition-opacity duration-200"
                   >
                     <span>{settings.hero_cta_text || "Jelajahi Katalog"}</span>
                     <ArrowRight className="w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-1" />
@@ -207,29 +231,39 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
                 </motion.div>
               </div>
 
+              <a
+                href="#feed-suka-cerita"
+                onClick={(e) => {
+                  e.preventDefault();
+                  triggerMicroHaptic(6);
+                  scrollTo("#feed-suka-cerita", { offset: -72 });
+                }}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-[4px] border border-border-warm bg-paper hover:bg-band text-xs sm:text-sm font-medium text-ink transition-colors"
+              >
+                <span>Lihat Feed IG</span>
+                <ArrowDown className="w-3.5 h-3.5 text-terracotta" />
+              </a>
+
               <Link
                 href="/tentang"
-                className="ink-underline inline-flex items-center min-h-[44px] py-2 font-serif italic text-base text-ink hover:text-terracotta transition-colors"
+                className="ink-underline inline-flex items-center min-h-[44px] py-2 font-serif italic text-base text-ink-soft hover:text-terracotta transition-colors"
               >
                 Tentang Penulis
               </Link>
-
-              <div className="ml-auto hidden sm:block lg:hidden xl:block">
-                <RotatingLiterarySeal className="w-20 h-20" />
-              </div>
             </motion.div>
           </motion.div>
 
-          {/* Kolom Kanan (~42%) — Swipeable HeroBookDeck */}
+          {/* Kolom Kanan (~44%) — Rak 3 Sampul + Stempel Terjangkar di Sudut Bawah */}
           <motion.div
             style={{ y: deckParallaxY }}
             className="order-2 lg:col-span-5 relative mt-2 lg:mt-0"
           >
-            <div className="absolute -top-3 right-0 sm:hidden lg:block xl:hidden z-40">
-              <RotatingLiterarySeal className="w-16 h-16 lg:w-20 lg:h-20" />
-            </div>
-
             <HeroBookDeck works={pileWorks} authorName={settings.author_name} />
+
+            {/* Stempel Editorial terjangkar tenang di sudut kanan atas panggung rak (desktop) */}
+            <div className="hidden lg:block absolute -top-5 -right-2 z-40">
+              <RotatingLiterarySeal className="w-[78px] h-[78px]" />
+            </div>
           </motion.div>
         </div>
       </div>

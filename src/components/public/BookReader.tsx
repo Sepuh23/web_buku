@@ -53,31 +53,31 @@ const THEME_STYLES: Record<
   }
 > = {
   light: {
-    page: "bg-[#F6F1E7] text-[#1E1A16]",
-    bar: "bg-[#F6F1E7]/96 border-[#DDD3C3]",
-    card: "bg-[#FAF6EE] border-[#DDD3C3]",
-    muted: "text-[#6D6257]",
-    border: "border-[#DDD3C3]",
-    btnActive: "bg-[#A84A2F] text-white border-[#A84A2F]",
-    btnIdle: "bg-[#FAF6EE] text-[#433930] border-[#D2C5B3] hover:bg-[#EFE8DA]",
+    page: "bg-[#F7F3EC] text-[#1D1B18]",
+    bar: "bg-[#F7F3EC]/95 border-[#DDD4C6]",
+    card: "bg-[#FFFDF9] border-[#DDD4C6]",
+    muted: "text-[#5E574E]",
+    border: "border-[#DDD4C6]",
+    btnActive: "bg-[#9C3B26] text-[#F7F3EC] border-[#9C3B26]",
+    btnIdle: "bg-[#FFFDF9] text-[#1D1B18] border-[#DDD4C6] hover:bg-[#EFE9DE]",
   },
   sepia: {
     page: "bg-[#EFE3CE] text-[#35261A]",
-    bar: "bg-[#EFE3CE]/96 border-[#D8C5A6]",
+    bar: "bg-[#EFE3CE]/95 border-[#D8C5A6]",
     card: "bg-[#F6ECDC] border-[#D8C5A6]",
     muted: "text-[#6D5642]",
     border: "border-[#D8C5A6]",
-    btnActive: "bg-[#A84A2F] text-[#FAF6EE] border-[#A84A2F]",
+    btnActive: "bg-[#9C3B26] text-[#FFFDF9] border-[#9C3B26]",
     btnIdle: "bg-[#F6ECDC] text-[#35261A] border-[#CBB492] hover:bg-[#E7D7BC]",
   },
   dark: {
-    page: "bg-[#1A1613] text-[#EDE5D8]",
-    bar: "bg-[#1A1613]/96 border-[#342B25]",
-    card: "bg-[#221C18] border-[#342B25]",
-    muted: "text-[#A99D8E]",
-    border: "border-[#342B25]",
-    btnActive: "bg-[#C96E52] text-white border-[#C96E52]",
-    btnIdle: "bg-[#29221D] text-[#E0D4C7] border-[#3D312A] hover:bg-[#322822]",
+    page: "bg-[#161412] text-[#ECE5D8]",
+    bar: "bg-[#161412]/95 border-[#322D28]",
+    card: "bg-[#1F1C19] border-[#322D28]",
+    muted: "text-[#ABA294]",
+    border: "border-[#322D28]",
+    btnActive: "bg-[#E0866E] text-[#161412] border-[#E0866E]",
+    btnIdle: "bg-[#1F1C19] text-[#ECE5D8] border-[#322D28] hover:bg-[#282420]",
   },
 };
 
@@ -85,10 +85,10 @@ const FONT_SIZE_ORDER: ReaderFontSize[] = ["sm", "base", "lg", "xl"];
 const THEME_ORDER: ReaderTheme[] = ["light", "sepia", "dark"];
 
 const FONT_SIZE_CLASSES: Record<ReaderFontSize, string> = {
-  sm: "text-[16px]",
-  base: "text-[18px] sm:text-[19px]",
-  lg: "text-[20px] sm:text-[21px]",
-  xl: "text-[22px] sm:text-[24px]",
+  sm: "text-[17px]",
+  base: "text-[19px]",
+  lg: "text-[21px]",
+  xl: "text-[23px] sm:text-[24px]",
 };
 
 function subscribeDesktopMedia(callback: () => void): () => void {
@@ -544,10 +544,27 @@ export function BookReader({
               </div>
             )}
 
-            <div className="mt-12 pt-6 border-t border-current/10 text-center">
-              <span className={`text-xs tracking-[0.3em] uppercase ${s.muted}`}>
+            <div className="mt-12 pt-6 border-t border-current/10 space-y-4 text-center">
+              <span className={`block text-xs tracking-[0.3em] uppercase ${s.muted}`}>
                 — ✦ —
               </span>
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs">
+                <Link
+                  href="/#feed-suka-cerita"
+                  className={`ink-underline py-1 ${s.muted} hover:text-terracotta transition-colors`}
+                >
+                  Lihat Feed Suka Cerita
+                </Link>
+                <span aria-hidden="true" className={s.muted}>
+                  ·
+                </span>
+                <Link
+                  href="/katalog"
+                  className={`ink-underline py-1 ${s.muted} hover:text-terracotta transition-colors`}
+                >
+                  Kembali ke Katalog
+                </Link>
+              </div>
             </div>
           </article>
         )}

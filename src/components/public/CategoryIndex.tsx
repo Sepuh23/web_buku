@@ -65,9 +65,11 @@ const FALLBACK_CATEGORIES: CategoryWithCount[] = [
 export function CategoryIndex({
   categories,
   authorName,
+  hideEmpty = false,
 }: {
   categories: CategoryWithCount[];
   authorName: string;
+  hideEmpty?: boolean;
 }) {
   const listRef = useRef<HTMLDivElement | null>(null);
   const lastMouseXRef = useRef<number | null>(null);
@@ -91,7 +93,14 @@ export function CategoryIndex({
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  const items = categories.length > 0 ? categories : FALLBACK_CATEGORIES;
+  const rawItems = categories.length > 0 ? categories : FALLBACK_CATEGORIES;
+  const items = hideEmpty
+    ? rawItems.filter((c) => c.published_count > 0)
+    : rawItems;
+
+  if (hideEmpty && items.length === 0) {
+    return null;
+  }
 
   function handleListMouseMove(e: React.MouseEvent<HTMLDivElement>) {
     if (!canHover || !listRef.current) return;
@@ -136,13 +145,13 @@ export function CategoryIndex({
             >
               Indeks Rak · 01—{formatTwoDigit(items.length)}
             </motion.p>
-            <div className="overflow-hidden">
+            <div className="overflow-hidden pb-1.5">
               <motion.h2
                 initial={{ y: 14 }}
                 whileInView={{ y: 0 }}
                 viewport={{ once: true, amount: "some" }}
                 transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                className="font-serif text-3xl sm:text-4xl font-semibold text-ink tracking-[-0.015em]"
+                className="font-serif text-3xl sm:text-4xl font-semibold text-ink tracking-[-0.015em] leading-[1.15]"
               >
                 Kategori <span className="italic font-normal">Bacaan</span>
               </motion.h2>
@@ -262,7 +271,7 @@ export function CategoryIndex({
 
                     <h3
                       className={`font-serif text-[1.75rem] font-semibold text-ink transition-transform duration-300 ease-out ${
-                        isHovered ? "translate-x-[10px]" : ""
+                        isHovered ? "translate-x-[6px]" : ""
                       }`}
                     >
                       {cat.name}
@@ -283,7 +292,7 @@ export function CategoryIndex({
                       <ArrowRight
                         className={`w-4 h-4 shrink-0 transition-transform duration-300 ease-out ${
                           isHovered
-                            ? "text-terracotta translate-x-1.5"
+                            ? "text-terracotta translate-x-1"
                             : "text-ink-muted"
                         }`}
                       />

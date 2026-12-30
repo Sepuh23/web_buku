@@ -2,7 +2,11 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import Database from "better-sqlite3";
-import { DEFAULT_SITE_SETTINGS } from "@/types/database";
+import {
+  DEFAULT_INSTAGRAM_SETTINGS,
+  DEFAULT_SITE_SETTINGS,
+} from "@/types/database";
+import { INITIAL_INSTAGRAM_EXAMPLES } from "@/lib/instagram-examples";
 
 const RAW_DB_PATH =
   process.env.SQLITE_DB_PATH?.trim() ||
@@ -174,6 +178,47 @@ export function initSchema(db: Database.Database): void {
 
     CREATE INDEX IF NOT EXISTS contact_messages_created_idx
       ON contact_messages (is_read ASC, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS instagram_settings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      username TEXT NOT NULL DEFAULT '@sukacerita',
+      profile_url TEXT NOT NULL DEFAULT '',
+      bio TEXT NOT NULL DEFAULT '',
+      avatar_url TEXT,
+      show_examples INTEGER NOT NULL DEFAULT 1 CHECK (show_examples IN (0, 1)),
+      hide_empty_categories INTEGER NOT NULL DEFAULT 0 CHECK (hide_empty_categories IN (0, 1)),
+      last_synced_at TEXT,
+      last_sync_count INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS instagram_posts (
+      id TEXT PRIMARY KEY,
+      source TEXT NOT NULL DEFAULT 'manual'
+        CHECK (source IN ('graph-api', 'instagram-url', 'manual')),
+      instagram_media_id TEXT UNIQUE,
+      instagram_shortcode TEXT,
+      instagram_type TEXT CHECK (instagram_type IS NULL OR instagram_type IN ('p', 'reel', 'tv')),
+      permalink TEXT,
+      media_type TEXT NOT NULL DEFAULT 'IMAGE'
+        CHECK (media_type IN ('IMAGE', 'CAROUSEL_ALBUM', 'VIDEO', 'QUOTE')),
+      accent TEXT CHECK (accent IS NULL OR accent IN ('terracotta', 'slate', 'ochre')),
+      cover_image_url TEXT,
+      slides_json TEXT NOT NULL DEFAULT '[]',
+      caption TEXT NOT NULL DEFAULT '',
+      published_at TEXT NOT NULL,
+      linked_work_id TEXT REFERENCES works(id) ON DELETE SET NULL,
+      highlight_group TEXT CHECK (highlight_group IS NULL OR highlight_group IN ('Terbaru', 'Cerpen', 'Novel', 'Puisi', 'Catatan')),
+      is_pinned INTEGER NOT NULL DEFAULT 0 CHECK (is_pinned IN (0, 1)),
+      is_visible INTEGER NOT NULL DEFAULT 1 CHECK (is_visible IN (0, 1)),
+      is_example INTEGER NOT NULL DEFAULT 0 CHECK (is_example IN (0, 1)),
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS instagram_posts_feed_idx
+      ON instagram_posts (is_visible, is_pinned DESC, sort_order ASC, published_at DESC);
   `);
 
   const now = new Date().toISOString();
@@ -221,6 +266,60 @@ export function initSchema(db: Database.Database): void {
       cat.sort_order,
       now
     );
+  }
+
+  // Pengaturan Feed Instagram default (idempoten)
+  db.prepare(
+    `INSERT OR IGNORE INTO instagram_settings (
+      id, username, profile_url, bio, avatar_url,
+      show_examples, hide_empty_categories, last_synced_at, last_sync_count, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    1,
+    DEFAULT_INSTAGRAM_SETTINGS.username,
+    DEFAULT_INSTAGRAM_SETTINGS.profile_url,
+    DEFAULT_INSTAGRAM_SETTINGS.bio,
+    DEFAULT_INSTAGRAM_SETTINGS.avatar_url,
+    1,
+    0,
+    null,
+    0,
+    now
+  );
+
+  // Seed 6 contoh kurasi awal hanya jika tabel instagram_posts masih kosong
+  const existingFeedCount = (
+    db.prepare("SELECT COUNT(*) AS cnt FROM instagram_posts").get() as {
+      cnt: number;
+    }
+  ).cnt;
+
+  if (existingFeedCount === 0) {
+    const insertExample = db.prepare(
+      `INSERT OR IGNORE INTO instagram_posts (
+        id, source, instagram_media_id, instagram_shortcode, instagram_type, permalink,
+        media_type, accent, cover_image_url, slides_json, caption, published_at,
+        linked_work_id, highlight_group, is_pinned, is_visible, is_example,
+        sort_order, created_at, updated_at
+      ) VALUES (?, ?, NULL, NULL, NULL, NULL, ?, ?, NULL, ?, ?, ?, NULL, ?, ?, ?, 1, ?, ?, ?)`
+    );
+    for (const ex of INITIAL_INSTAGRAM_EXAMPLES) {
+      insertExample.run(
+        ex.id,
+        ex.source,
+        ex.mediaType,
+        ex.accent ?? "terracotta",
+        JSON.stringify(ex.slides),
+        ex.caption,
+        ex.publishedAt,
+        ex.highlightGroup ?? null,
+        ex.isPinned ? 1 : 0,
+        ex.isVisible ? 1 : 0,
+        ex.sortOrder,
+        now,
+        now
+      );
+    }
   }
 }
 

@@ -123,33 +123,33 @@ export function HeroBookDeck({
 
   function getSlotPose(slotOffset: number) {
     if (viewportTier === "xs") {
-      // Aman untuk 320px (iPhone SE)
-      if (slotOffset === 0) return { x: 0, y: -2, rotate: 0, scale: 1 };
-      if (slotOffset === 1) return { x: 34, y: 10, rotate: 6, scale: 0.9 };
-      return { x: -34, y: 10, rotate: -6, scale: 0.9 };
+      // Aman untuk 320px–359px tanpa memotong judul berlebihan
+      if (slotOffset === 0) return { x: 0, y: -3, rotate: 0, scale: 1 };
+      if (slotOffset === 1) return { x: 40, y: 12, rotate: 7, scale: 0.9 };
+      return { x: -40, y: 12, rotate: -7, scale: 0.9 };
     }
 
     if (viewportTier === "sm") {
       // 360px–639px
-      if (slotOffset === 0) return { x: 0, y: -4, rotate: 0, scale: 1 };
-      if (slotOffset === 1) return { x: 46, y: 12, rotate: 7, scale: 0.91 };
-      return { x: -46, y: 12, rotate: -7, scale: 0.91 };
+      if (slotOffset === 0) return { x: 0, y: -5, rotate: 0, scale: 1 };
+      if (slotOffset === 1) return { x: 54, y: 12, rotate: 8, scale: 0.91 };
+      return { x: -54, y: 12, rotate: -8, scale: 0.91 };
     }
 
     const spread = canHover && hovered;
     if (slotOffset === 0) {
       return spread
         ? { x: 0, y: -12, rotate: 0, scale: 1.03 }
-        : { x: 0, y: -4, rotate: 0, scale: 1 };
+        : { x: 0, y: -5, rotate: 0, scale: 1 };
     }
     if (slotOffset === 1) {
       return spread
-        ? { x: 102, y: 8, rotate: 13, scale: 0.95 }
-        : { x: 74, y: 12, rotate: 10, scale: 0.93 };
+        ? { x: 112, y: 8, rotate: 13.5, scale: 0.95 }
+        : { x: 86, y: 12, rotate: 11, scale: 0.93 };
     }
     return spread
-      ? { x: -102, y: 8, rotate: -13, scale: 0.95 }
-      : { x: -74, y: 12, rotate: -10, scale: 0.93 };
+      ? { x: -112, y: 8, rotate: -13.5, scale: 0.95 }
+      : { x: -86, y: 12, rotate: -11, scale: 0.93 };
   }
 
   // Gesture swipe kiri/kanan pada tumpukan buku di HP (touch-action: pan-y agar scroll vertikal lancar!)
@@ -220,11 +220,7 @@ export function HeroBookDeck({
             <motion.div
               key={card.id}
               style={{ zIndex }}
-              initial={
-                isFront
-                  ? { x: 0, y: 8, rotate: 0, scale: 0.98 }
-                  : { x: 0, y: 12, rotate: 0, scale: 0.92 }
-              }
+              initial={false}
               animate={{
                 opacity: 1,
                 x: pose.x,
@@ -233,10 +229,8 @@ export function HeroBookDeck({
                 scale: pose.scale,
               }}
               transition={{
-                type: "spring",
-                stiffness: 210,
-                damping: 26,
-                mass: 0.95,
+                duration: 0.48,
+                ease: [0.22, 1, 0.36, 1],
               }}
               className="absolute w-[138px] min-[360px]:w-[154px] sm:w-[190px] lg:w-[214px]"
             >
