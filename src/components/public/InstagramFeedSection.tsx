@@ -1,12 +1,21 @@
 "use client";
 
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Layers, Play } from "lucide-react";
 import type { FeedPost, InstagramSettings } from "@/types/database";
-import { PostViewer } from "@/components/public/PostViewer";
 import { formatIndonesianDate } from "@/lib/slug";
 import { triggerMicroHaptic } from "@/lib/haptics";
+
+// Lazy-load PostViewer (+ seluruh 4 reading engine) HANYA saat pengunjung benar-benar membuka kartu
+const PostViewer = dynamic(
+  () =>
+    import("@/components/public/PostViewer").then((m) => m.PostViewer),
+  { ssr: false }
+);
+
+const INITIAL_FEED_BATCH = 6;
 
 interface InstagramFeedSectionProps {
   settings: InstagramSettings;
@@ -73,6 +82,7 @@ export function InstagramFeedSection({
   fallbackInstagramUrl,
 }: InstagramFeedSectionProps) {
   const [activeTab, setActiveTab] = useState<FeedTabId>("all");
+  const [visibleCount, setVisibleCount] = useState(INITIAL_FEED_BATCH);
   const [activePostId, setActivePostId] = useState<string | null>(null);
   const [postDirection, setPostDirection] = useState<-1 | 1>(1);
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -244,6 +254,7 @@ export function InstagramFeedSection({
                   onClick={() => {
                     triggerMicroHaptic(6);
                     setActiveTab(tab.id);
+                    setVisibleCount(INITIAL_FEED_BATCH);
                   }}
                   className={`relative pb-3 text-xs sm:text-[13.5px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
@@ -280,20 +291,24 @@ export function InstagramFeedSection({
           </div>
         ) : (
           <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-            {filteredPosts.map((post, idx) => {
+            {filteredPosts.slice(0, visibleCount).map((post, idx) => {
               const firstSlide = post.slides[0];
-              const coverUrl = post.coverImageUrl || firstSlide?.imageUrl;
+              const thumbUrl =
+                post.thumbnailUrl ||
+                firstSlide?.thumbnailUrl ||
+                post.coverImageUrl ||
+                firstSlide?.imageUrl;
               const isCarousel =
                 post.mediaType === "CAROUSEL_ALBUM" || post.slides.length > 1;
               const cardType = resolveCardEditorialType(post);
               const topLabel =
-                firstSlide?.sublabel || post.highlightGroup || "ARSIP";
-              const quoteText = firstSlide?.quoteText || post.caption;
+                firstSlide?.sublabel || post.category || post.highlightGroup || "ARSIP";
+              const quoteText = firstSlide?.quoteText || post.title || post.caption;
               const dateText = formatIndonesianDate(post.publishedAt);
 
               // Warna latar solid tiap variasi kartu
               const cardBgHex =
-                coverUrl
+                thumbUrl
                   ? "#292720"
                   : cardType === "novel" || cardType === "reels"
                     ? "#294744"
@@ -337,19 +352,21 @@ export function InstagramFeedSection({
                   >
                     {/* Visual Utama 100% Solid Opaque — 5 Variasi Editorial Berdasarkan Tipe */}
                     <div className="ig-card-visual">
-                      {coverUrl ? (
+                      {thumbUrl ? (
                         <div className="relative w-full h-full">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={coverUrl}
+                            src={thumbUrl}
                             alt={
                               firstSlide?.alt ||
+                              post.title ||
                               post.caption.slice(0, 100) ||
                               "Postingan Suka Cerita"
                             }
+                            width={480}
+                            height={600}
                             loading="lazy"
                             decoding="async"
-                            sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 360px"
                             className="w-full h-full object-cover"
                           />
                           {cardType === "reels" && (
@@ -557,39 +574,60 @@ export function InstagramFeedSection({
             })}
           </div>
         )}
+
+        {/* Paginasi Ringan / Muat Lebih Banyak — tidak merender seluruh koleksi sekaligus */}
+        {visibleCount < filteredPosts.length && (
+          <div className="mt-9 flex justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                triggerMicroHaptic(6);
+                setVisibleCount((n) => n + INITIAL_FEED_BATCH);
+              }}
+              className="inline-flex items-center gap-2 h-11 px-6 rounded-[5px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-terracotta text-xs sm:text-[13px] font-medium text-ink transition-colors cursor-pointer"
+            >
+              <span>
+                Muat Lebih Banyak ({filteredPosts.length - visibleCount} lagi)
+              </span>
+              <ArrowRight className="w-3.5 h-3.5 text-terracotta" />
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Immersive Editorial PostViewer + 2-Zone BookReader */}
-      <PostViewer
-        post={activePost}
-        direction={postDirection}
-        username={settings.username || "@sukacerita"}
-        profileUrl={profileUrl || undefined}
-        avatarUrl={settings.avatar_url}
-        authorName={authorName}
-        isFavorite={activePost ? favorites.includes(activePost.id) : false}
-        onToggleFavorite={toggleFavorite}
-        hasPrevPost={activePostIndex > 0}
-        hasNextPost={
-          activePostIndex >= 0 && activePostIndex < filteredPosts.length - 1
-        }
-        onPrevPost={() => {
-          if (activePostIndex > 0) {
-            setPostDirection(-1);
-            setActivePostId(filteredPosts[activePostIndex - 1].id);
+      {/* Lazy-Mounted PostViewer: hanya diunduh & di-mount saat pengunjung membuka kartu */}
+      {activePost && (
+        <PostViewer
+          post={activePost}
+          direction={postDirection}
+          username={settings.username || "@sukacerita"}
+          profileUrl={profileUrl || undefined}
+          avatarUrl={settings.avatar_url}
+          authorName={authorName}
+          isFavorite={favorites.includes(activePost.id)}
+          onToggleFavorite={toggleFavorite}
+          hasPrevPost={activePostIndex > 0}
+          hasNextPost={
+            activePostIndex >= 0 && activePostIndex < filteredPosts.length - 1
           }
-        }}
-        onNextPost={() => {
-          if (
-            activePostIndex >= 0 &&
-            activePostIndex < filteredPosts.length - 1
-          ) {
-            setPostDirection(1);
-            setActivePostId(filteredPosts[activePostIndex + 1].id);
-          }
-        }}
-        onClose={handleCloseModal}
-      />
+          onPrevPost={() => {
+            if (activePostIndex > 0) {
+              setPostDirection(-1);
+              setActivePostId(filteredPosts[activePostIndex - 1].id);
+            }
+          }}
+          onNextPost={() => {
+            if (
+              activePostIndex >= 0 &&
+              activePostIndex < filteredPosts.length - 1
+            ) {
+              setPostDirection(1);
+              setActivePostId(filteredPosts[activePostIndex + 1].id);
+            }
+          }}
+          onClose={handleCloseModal}
+        />
+      )}
     </section>
   );
 }

@@ -85,6 +85,8 @@ export function initSchema(db: Database.Database): void {
       content_html TEXT NOT NULL DEFAULT '',
       cover_url TEXT,
       category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
+      content_type TEXT NOT NULL DEFAULT 'short_story'
+        CHECK (content_type IN ('quote', 'short_story', 'novel', 'poetry')),
       publication_status TEXT NOT NULL DEFAULT 'draft'
         CHECK (publication_status IN ('draft', 'published')),
       story_status TEXT NOT NULL DEFAULT 'completed'
@@ -128,6 +130,7 @@ export function initSchema(db: Database.Database): void {
     CREATE TABLE IF NOT EXISTS chapters (
       id TEXT PRIMARY KEY,
       work_id TEXT NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      part_title TEXT NOT NULL DEFAULT '',
       title TEXT NOT NULL CHECK (length(trim(title)) BETWEEN 1 AND 200),
       slug TEXT NOT NULL CHECK (length(trim(slug)) BETWEEN 1 AND 220),
       content_html TEXT NOT NULL DEFAULT '',
@@ -194,19 +197,39 @@ export function initSchema(db: Database.Database): void {
 
     CREATE TABLE IF NOT EXISTS instagram_posts (
       id TEXT PRIMARY KEY,
+      title TEXT NOT NULL DEFAULT '',
+      slug TEXT,
       source TEXT NOT NULL DEFAULT 'manual'
         CHECK (source IN ('graph-api', 'instagram-url', 'manual')),
+      source_type TEXT NOT NULL DEFAULT 'manual'
+        CHECK (source_type IN ('manual', 'instagram_import', 'instagram_sync')),
+      source_url TEXT,
+      embed_html TEXT,
       instagram_media_id TEXT UNIQUE,
       instagram_shortcode TEXT,
       instagram_type TEXT CHECK (instagram_type IS NULL OR instagram_type IN ('p', 'reel', 'tv')),
       permalink TEXT,
       media_type TEXT NOT NULL DEFAULT 'IMAGE'
         CHECK (media_type IN ('IMAGE', 'CAROUSEL_ALBUM', 'VIDEO', 'QUOTE')),
+      content_type TEXT NOT NULL DEFAULT 'quote'
+        CHECK (content_type IN ('quote', 'short_story', 'novel', 'poetry')),
+      feed_content_type TEXT NOT NULL DEFAULT 'quote'
+        CHECK (feed_content_type IN ('quote', 'carousel', 'reel', 'short_story', 'novel', 'poetry')),
       accent TEXT CHECK (accent IS NULL OR accent IN ('terracotta', 'slate', 'ochre')),
       cover_image_url TEXT,
+      thumbnail_url TEXT,
       slides_json TEXT NOT NULL DEFAULT '[]',
       caption TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      hashtags_json TEXT NOT NULL DEFAULT '[]',
+      category TEXT NOT NULL DEFAULT 'Terbaru',
+      author TEXT NOT NULL DEFAULT 'Ahmad Farel',
       published_at TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'published'
+        CHECK (status IN ('draft', 'published')),
+      import_status TEXT NOT NULL DEFAULT 'idle'
+        CHECK (import_status IN ('idle', 'imported', 'failed')),
+      import_error TEXT,
       linked_work_id TEXT REFERENCES works(id) ON DELETE SET NULL,
       highlight_group TEXT CHECK (highlight_group IS NULL OR highlight_group IN ('Terbaru', 'Cerpen', 'Novel', 'Puisi', 'Catatan')),
       is_pinned INTEGER NOT NULL DEFAULT 0 CHECK (is_pinned IN (0, 1)),
@@ -219,6 +242,145 @@ export function initSchema(db: Database.Database): void {
 
     CREATE INDEX IF NOT EXISTS instagram_posts_feed_idx
       ON instagram_posts (is_visible, is_pinned DESC, sort_order ASC, published_at DESC);
+
+    CREATE TABLE IF NOT EXISTS content_media (
+      media_id TEXT PRIMARY KEY,
+      content_id TEXT NOT NULL REFERENCES instagram_posts(id) ON DELETE CASCADE,
+      media_type TEXT NOT NULL DEFAULT 'image' CHECK (media_type IN ('image', 'video')),
+      media_url TEXT NOT NULL,
+      thumbnail_url TEXT,
+      width INTEGER,
+      height INTEGER,
+      slide_order INTEGER NOT NULL DEFAULT 0,
+      alt_text TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS content_media_content_order_idx
+      ON content_media (content_id, slide_order ASC);
+
+    CREATE TABLE IF NOT EXISTS instagram_import_cache (
+      source_url TEXT PRIMARY KEY,
+      payload_json TEXT NOT NULL,
+      status_code TEXT NOT NULL DEFAULT 'ok',
+      expires_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  `);
+
+  // Migrasi aman non-destruktif untuk database SQLite yang sudah ada sebelumnya
+  const worksCols = (
+    db.prepare("PRAGMA table_info(works)").all() as Array<{ name: string }>
+  ).map((c) => c.name);
+  if (!worksCols.includes("content_type")) {
+    db.exec(`
+      ALTER TABLE works ADD COLUMN content_type TEXT NOT NULL DEFAULT 'short_story'
+        CHECK (content_type IN ('quote', 'short_story', 'novel', 'poetry'));
+      UPDATE works SET content_type = CASE
+        WHEN is_poetry_format = 1 THEN 'poetry'
+        WHEN category_id IN (SELECT id FROM categories WHERE slug = 'puisi') THEN 'poetry'
+        WHEN category_id IN (SELECT id FROM categories WHERE slug IN ('novel', 'buku')) THEN 'novel'
+        ELSE 'short_story'
+      END;
+    `);
+  }
+
+  const chapterCols = (
+    db.prepare("PRAGMA table_info(chapters)").all() as Array<{ name: string }>
+  ).map((c) => c.name);
+  if (!chapterCols.includes("part_title")) {
+    db.exec(
+      `ALTER TABLE chapters ADD COLUMN part_title TEXT NOT NULL DEFAULT '';`
+    );
+  }
+
+  const postCols = (
+    db.prepare("PRAGMA table_info(instagram_posts)").all() as Array<{
+      name: string;
+    }>
+  ).map((c) => c.name);
+  if (!postCols.includes("content_type")) {
+    db.exec(`
+      ALTER TABLE instagram_posts ADD COLUMN content_type TEXT NOT NULL DEFAULT 'quote'
+        CHECK (content_type IN ('quote', 'short_story', 'novel', 'poetry'));
+      UPDATE instagram_posts SET content_type = CASE
+        WHEN highlight_group = 'Puisi' THEN 'poetry'
+        WHEN highlight_group = 'Novel' THEN 'novel'
+        ELSE 'quote'
+      END;
+    `);
+  }
+
+  // Migrasi kolom Hybrid CMS Unified Content Architecture (aman & non-destruktif)
+  const hybridMigrations: Array<{ col: string; sql: string }> = [
+    { col: "title", sql: `ALTER TABLE instagram_posts ADD COLUMN title TEXT NOT NULL DEFAULT '';` },
+    { col: "slug", sql: `ALTER TABLE instagram_posts ADD COLUMN slug TEXT;` },
+    {
+      col: "source_type",
+      sql: `ALTER TABLE instagram_posts ADD COLUMN source_type TEXT NOT NULL DEFAULT 'manual' CHECK (source_type IN ('manual', 'instagram_import', 'instagram_sync'));
+            UPDATE instagram_posts SET source_type = CASE
+              WHEN source = 'graph-api' THEN 'instagram_sync'
+              WHEN source = 'instagram-url' THEN 'instagram_import'
+              ELSE 'manual'
+            END;`,
+    },
+    {
+      col: "source_url",
+      sql: `ALTER TABLE instagram_posts ADD COLUMN source_url TEXT;
+            UPDATE instagram_posts SET source_url = permalink WHERE permalink IS NOT NULL AND trim(permalink) != '';`,
+    },
+    { col: "embed_html", sql: `ALTER TABLE instagram_posts ADD COLUMN embed_html TEXT;` },
+    { col: "description", sql: `ALTER TABLE instagram_posts ADD COLUMN description TEXT NOT NULL DEFAULT '';` },
+    { col: "thumbnail_url", sql: `ALTER TABLE instagram_posts ADD COLUMN thumbnail_url TEXT;` },
+    {
+      col: "category",
+      sql: `ALTER TABLE instagram_posts ADD COLUMN category TEXT NOT NULL DEFAULT 'Terbaru';
+            UPDATE instagram_posts SET category = COALESCE(highlight_group, 'Terbaru');`,
+    },
+    { col: "author", sql: `ALTER TABLE instagram_posts ADD COLUMN author TEXT NOT NULL DEFAULT 'Ahmad Farel';` },
+    {
+      col: "status",
+      sql: `ALTER TABLE instagram_posts ADD COLUMN status TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('draft', 'published'));
+            UPDATE instagram_posts SET status = CASE WHEN is_visible = 1 THEN 'published' ELSE 'draft' END;`,
+    },
+    {
+      col: "import_status",
+      sql: `ALTER TABLE instagram_posts ADD COLUMN import_status TEXT NOT NULL DEFAULT 'idle' CHECK (import_status IN ('idle', 'imported', 'failed'));
+            UPDATE instagram_posts SET import_status = CASE WHEN source IN ('graph-api', 'instagram-url') THEN 'imported' ELSE 'idle' END;`,
+    },
+    { col: "import_error", sql: `ALTER TABLE instagram_posts ADD COLUMN import_error TEXT;` },
+    { col: "hashtags_json", sql: `ALTER TABLE instagram_posts ADD COLUMN hashtags_json TEXT NOT NULL DEFAULT '[]';` },
+    {
+      col: "feed_content_type",
+      sql: `ALTER TABLE instagram_posts ADD COLUMN feed_content_type TEXT NOT NULL DEFAULT 'quote' CHECK (feed_content_type IN ('quote', 'carousel', 'reel', 'short_story', 'novel', 'poetry'));
+            UPDATE instagram_posts SET feed_content_type = CASE
+              WHEN media_type = 'VIDEO' THEN 'reel'
+              WHEN media_type = 'CAROUSEL_ALBUM' THEN 'carousel'
+              ELSE content_type
+            END;`,
+    },
+  ];
+
+  for (const m of hybridMigrations) {
+    if (!postCols.includes(m.col)) {
+      db.exec(m.sql);
+    }
+  }
+
+  // Indeks & unique constraint pencegahan impor URL Instagram ganda
+  db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS instagram_posts_source_url_uq
+      ON instagram_posts (source_url)
+      WHERE source_url IS NOT NULL AND trim(source_url) != '';
+
+    CREATE INDEX IF NOT EXISTS instagram_posts_status_idx
+      ON instagram_posts (status, is_visible, is_pinned DESC, sort_order ASC, published_at DESC);
+
+    CREATE INDEX IF NOT EXISTS instagram_posts_source_type_idx
+      ON instagram_posts (source_type, import_status);
+
+    CREATE INDEX IF NOT EXISTS instagram_posts_category_idx
+      ON instagram_posts (category);
   `);
 
   const now = new Date().toISOString();
@@ -298,16 +460,17 @@ export function initSchema(db: Database.Database): void {
     const insertExample = db.prepare(
       `INSERT OR IGNORE INTO instagram_posts (
         id, source, instagram_media_id, instagram_shortcode, instagram_type, permalink,
-        media_type, accent, cover_image_url, slides_json, caption, published_at,
+        media_type, content_type, accent, cover_image_url, slides_json, caption, published_at,
         linked_work_id, highlight_group, is_pinned, is_visible, is_example,
         sort_order, created_at, updated_at
-      ) VALUES (?, ?, NULL, NULL, NULL, NULL, ?, ?, NULL, ?, ?, ?, NULL, ?, ?, ?, 1, ?, ?, ?)`
+      ) VALUES (?, ?, NULL, NULL, NULL, NULL, ?, ?, ?, NULL, ?, ?, ?, NULL, ?, ?, ?, 1, ?, ?, ?)`
     );
     for (const ex of INITIAL_INSTAGRAM_EXAMPLES) {
       insertExample.run(
         ex.id,
         ex.source,
         ex.mediaType,
+        ex.contentType,
         ex.accent ?? "terracotta",
         JSON.stringify(ex.slides),
         ex.caption,

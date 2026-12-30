@@ -155,6 +155,21 @@ function getLiveDateSnapshot(): string {
 function getLatestReadingHrefSnapshot(): string {
   if (typeof window === "undefined") return "";
   try {
+    // 1. Cek progres novel terbaru (sistem Multi-Chapter NovelReader)
+    const lastNovelRaw = window.localStorage.getItem("sc_last_novel_reading");
+    if (lastNovelRaw) {
+      const parsed = JSON.parse(lastNovelRaw) as {
+        workSlug?: string;
+        chapterSlug?: string;
+      };
+      if (parsed.workSlug) {
+        return parsed.chapterSlug
+          ? `/baca/${parsed.workSlug}/${parsed.chapterSlug}`
+          : `/baca/${parsed.workSlug}`;
+      }
+    }
+
+    // 2. Fallback ke progres baca lama jika ada
     let latestKey = "";
     let latestTime = 0;
     for (let i = 0; i < window.localStorage.length; i += 1) {

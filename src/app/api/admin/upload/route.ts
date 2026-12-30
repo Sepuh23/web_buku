@@ -4,36 +4,22 @@ import path from "path";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { ensureUploadsDir } from "@/lib/uploads";
+import {
+  MAX_IMAGE_UPLOAD_BYTES,
+  MAX_VIDEO_UPLOAD_BYTES,
+  optimizeAndSaveImage,
+  validateAndSaveVideo,
+} from "@/lib/media-optimizer";
 
-const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
-const ALLOWED_BUCKETS = new Set(["covers", "site-assets"]);
-const ALLOWED_MIMES: Record<string, string[]> = {
-  covers: ["image/jpeg", "image/png", "image/webp", "image/avif"],
-  "site-assets": [
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-    "image/avif",
-    "image/svg+xml",
-  ],
-};
+const ALLOWED_BUCKETS = new Set(["covers", "site-assets", "feed-media"]);
 
-function extensionForMime(mime: string): string | null {
-  switch (mime) {
-    case "image/jpeg":
-      return "jpg";
-    case "image/png":
-      return "png";
-    case "image/webp":
-      return "webp";
-    case "image/avif":
-      return "avif";
-    case "image/svg+xml":
-      return "svg";
-    default:
-      return null;
-  }
-}
+const IMAGE_MIMES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+]);
+const VIDEO_MIMES = new Set(["video/mp4", "video/webm"]);
 
 export async function POST(request: Request) {
   try {
@@ -51,38 +37,53 @@ export async function POST(request: Request) {
 
     if (!(file instanceof File)) {
       return NextResponse.json(
-        { error: "Berkas gambar tidak ditemukan." },
+        { error: "Berkas media tidak ditemukan." },
         { status: 400 }
       );
     }
 
-    if (file.size <= 0 || file.size > MAX_SIZE_BYTES) {
-      return NextResponse.json(
-        { error: "Ukuran gambar maksimal 5 MB." },
-        { status: 400 }
-      );
+    const mime = (file.type || "").toLowerCase();
+
+    // 1. Upload Video (khusus bucket feed-media)
+    if (VIDEO_MIMES.has(mime)) {
+      if (bucketRaw !== "feed-media") {
+        return NextResponse.json(
+          { error: "Video hanya dapat diunggah untuk media Feed." },
+          { status: 400 }
+        );
+      }
+      if (file.size <= 0 || file.size > MAX_VIDEO_UPLOAD_BYTES) {
+        return NextResponse.json(
+          { error: "Ukuran video maksimal 25 MB." },
+          { status: 400 }
+        );
+      }
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const saved = await validateAndSaveVideo(buffer, mime);
+      return NextResponse.json({
+        url: saved.url,
+        thumbnailUrl: null,
+        path: saved.filename,
+        mediaType: "video",
+        sizeBytes: saved.sizeBytes,
+      });
     }
 
-    const allowedForBucket = ALLOWED_MIMES[bucketRaw] ?? [];
-    if (!allowedForBucket.includes(file.type)) {
-      return NextResponse.json(
-        { error: "Format gambar harus JPG, PNG, WebP, atau AVIF." },
-        { status: 400 }
-      );
-    }
-
-    const ext = extensionForMime(file.type);
-    if (!ext) {
-      return NextResponse.json(
-        { error: "Format gambar tidak didukung." },
-        { status: 400 }
-      );
-    }
-
-    const buffer = Buffer.from(await file.arrayBuffer());
-
-    // Tolak SVG berbahaya yang mengandung script/event handler
-    if (ext === "svg") {
+    // 2. Upload SVG (khusus site-assets, dengan sanitasi script)
+    if (mime === "image/svg+xml") {
+      if (bucketRaw !== "site-assets") {
+        return NextResponse.json(
+          { error: "SVG hanya diizinkan untuk aset situs." },
+          { status: 400 }
+        );
+      }
+      if (file.size <= 0 || file.size > MAX_IMAGE_UPLOAD_BYTES) {
+        return NextResponse.json(
+          { error: "Ukuran berkas maksimal 6 MB." },
+          { status: 400 }
+        );
+      }
+      const buffer = Buffer.from(await file.arrayBuffer());
       const text = buffer.toString("utf8");
       if (/<script[\s>]|on\w+\s*=|javascript:/i.test(text)) {
         return NextResponse.json(
@@ -90,23 +91,66 @@ export async function POST(request: Request) {
           { status: 400 }
         );
       }
+      const uploadsDir = ensureUploadsDir();
+      const filename = `asset-${crypto.randomUUID()}.svg`;
+      await fs.writeFile(path.join(uploadsDir, filename), buffer);
+      return NextResponse.json({
+        url: `/api/uploads/${filename}`,
+        thumbnailUrl: `/api/uploads/${filename}`,
+        path: filename,
+        mediaType: "image",
+      });
     }
 
-    const uploadsDir = ensureUploadsDir();
-    const filename = `${crypto.randomUUID()}.${ext}`;
-    const fullPath = path.join(uploadsDir, filename);
+    // 3. Upload Gambar Raster -> Optimasi otomatis WebP + AVIF + Thumbnail WebP
+    if (!IMAGE_MIMES.has(mime)) {
+      return NextResponse.json(
+        {
+          error:
+            bucketRaw === "feed-media"
+              ? "Format media harus JPG, PNG, WebP, AVIF, MP4, atau WebM."
+              : "Format gambar harus JPG, PNG, WebP, atau AVIF.",
+        },
+        { status: 400 }
+      );
+    }
 
-    await fs.writeFile(fullPath, buffer);
+    if (file.size <= 0 || file.size > MAX_IMAGE_UPLOAD_BYTES) {
+      return NextResponse.json(
+        { error: "Ukuran gambar maksimal 6 MB." },
+        { status: 400 }
+      );
+    }
+
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const optimized = await optimizeAndSaveImage(buffer, {
+      prefix: bucketRaw === "covers" ? "cover" : bucketRaw === "feed-media" ? "feed" : "asset",
+      maxWidth: bucketRaw === "covers" ? 1000 : 1400,
+      thumbWidth: 480,
+      generateAvif: true,
+    });
 
     return NextResponse.json({
-      url: `/api/uploads/${filename}`,
-      path: filename,
+      url: optimized.url,
+      thumbnailUrl: optimized.thumbnailUrl,
+      avifUrl: optimized.avifUrl,
+      path: optimized.filename,
+      width: optimized.width,
+      height: optimized.height,
+      sizeBytes: optimized.sizeBytes,
+      mediaType: "image",
     });
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Gagal memproses unggahan.";
     const status =
-      message.includes("Akses ditolak") || message.includes("Sesi") ? 401 : 500;
+      message.includes("Akses ditolak") || message.includes("Sesi")
+        ? 401
+        : message.includes("tidak valid") ||
+            message.includes("maksimal") ||
+            message.includes("Format")
+          ? 400
+          : 500;
     return NextResponse.json({ error: message }, { status });
   }
 }

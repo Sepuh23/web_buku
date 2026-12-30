@@ -13,7 +13,8 @@ import {
 } from "@/components/public/LatestEditorialSection";
 import { InnerToOuterReveal } from "@/components/public/InnerToOuterReveal";
 
-export const dynamic = "force-dynamic";
+// Incremental server revalidation (60 detik) + invalidasi instan via revalidateTag saat admin mengubah konten
+export const revalidate = 60;
 
 export default async function HomePage() {
   const [settings, homeData, feedData] = await Promise.all([
@@ -32,14 +33,14 @@ export default async function HomePage() {
 
   return (
     <main>
-      {/* 1. Hero Asimetris: Meja Baca & Rak 3 Sampul (Multi-layer Depth Parallax) */}
+      {/* 1. Hero Asimetris: Meja Baca & Rak 3 Sampul */}
       <HeroSection settings={settings} pileWorks={heroPileWorks} />
 
       {/* 2. Pita Teks Berjalan Tenang */}
       <EditorialTicker />
 
-      {/* 3. Feed Suka Cerita — Center-Outward Expansion */}
-      <InnerToOuterReveal variant="center-outward" enableDepthBlur>
+      {/* 3. Feed Suka Cerita — Compositor-only reveal + lazy pagination */}
+      <InnerToOuterReveal variant="center-outward">
         <InstagramFeedSection
           settings={feedData.settings}
           posts={feedData.posts}
@@ -48,7 +49,7 @@ export default async function HomePage() {
         />
       </InnerToOuterReveal>
 
-      {/* 4. Karya Unggulan & Karya Terbaru — Horizontal Book-Spread Reveal */}
+      {/* 4. Karya Unggulan & Karya Terbaru */}
       {featuredWorks.length > 0 && (
         <InnerToOuterReveal variant="book-spread">
           <FeaturedEditorialBand
@@ -65,7 +66,7 @@ export default async function HomePage() {
         />
       </InnerToOuterReveal>
 
-      {/* 5. Kategori Bacaan — Curtain-Depth Reveal */}
+      {/* 5. Kategori Bacaan */}
       <InnerToOuterReveal variant="curtain-depth">
         <CategoryIndex
           categories={categoriesWithCount}

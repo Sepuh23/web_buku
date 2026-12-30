@@ -1,19 +1,26 @@
 import crypto from "crypto";
 import { getDb } from "@/lib/db";
 import { deleteLocalUploadByUrl } from "@/lib/uploads";
+import { slugify } from "@/lib/slug";
 import {
   DEFAULT_INSTAGRAM_SETTINGS,
   DEFAULT_SITE_SETTINGS,
   type Category,
   type Chapter,
   type ContactMessage,
+  type ContentMediaItem,
+  type ContentType,
   type FeedAccent,
+  type FeedDashboardStats,
   type FeedHighlightGroup,
+  type FeedImportStatus,
   type FeedInstagramType,
   type FeedMediaType,
   type FeedPost,
   type FeedSlide,
   type FeedSource,
+  type FeedSourceType,
+  type FeedUnifiedContentType,
   type Genre,
   type InstagramSettings,
   type PublicationStatus,
@@ -48,6 +55,7 @@ const WORK_LIST_COLUMNS = `
   '' AS content_html,
   w.cover_url,
   w.category_id,
+  w.content_type,
   w.publication_status,
   w.story_status,
   w.is_featured,
@@ -82,6 +90,7 @@ interface RawWorkRow {
   content_html: string;
   cover_url: string | null;
   category_id: string;
+  content_type?: ContentType;
   publication_status: PublicationStatus;
   story_status: StoryStatus;
   is_featured: number;
@@ -295,6 +304,15 @@ function hydrateWorks(
     content_html: row.content_html ?? "",
     cover_url: row.cover_url ?? null,
     category_id: row.category_id,
+    content_type:
+      row.content_type ??
+      (row.is_poetry_format
+        ? "poetry"
+        : categoryMap.get(row.category_id)?.slug === "puisi"
+          ? "poetry"
+          : categoryMap.get(row.category_id)?.supports_chapters
+            ? "novel"
+            : "short_story"),
     publication_status: row.publication_status,
     story_status: row.story_status,
     is_featured: Boolean(row.is_featured),
@@ -570,15 +588,55 @@ export function getPublicWorkBySlug(slug: string): {
   if (!row) return null;
 
   const [work] = hydrateWorks([row], { publishedChaptersOnly: true });
-  const chapters = db
-    .prepare(
-      `SELECT * FROM chapters
-       WHERE work_id = ? AND publication_status = 'published'
-       ORDER BY chapter_order ASC, created_at ASC`
-    )
-    .all(row.id) as Chapter[];
+  const chapters = (
+    db
+      .prepare(
+        `SELECT * FROM chapters
+         WHERE work_id = ? AND publication_status = 'published'
+         ORDER BY chapter_order ASC, created_at ASC`
+      )
+      .all(row.id) as Array<Chapter & { part_title?: string }>
+  ).map((c) => ({
+    ...c,
+    part_title: c.part_title ?? "",
+  }));
 
   return { work, chapters };
+}
+
+export function getRelatedPublicWorks(
+  excludeWorkId: string,
+  limit = 3
+): WorkWithRelations[] {
+  const db = getDb();
+  const rows = db
+    .prepare(
+      `SELECT ${WORK_LIST_COLUMNS}
+       FROM works w
+       WHERE w.publication_status = 'published' AND w.id != ?
+       ORDER BY COALESCE(w.published_at, w.created_at) DESC
+       LIMIT ?`
+    )
+    .all(excludeWorkId, limit) as RawWorkRow[];
+  return hydrateWorks(rows, { publishedChaptersOnly: true });
+}
+
+export function getNextPublicPoem(
+  currentWorkId: string
+): { slug: string; title: string } | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT w.slug, w.title
+       FROM works w
+       WHERE w.publication_status = 'published'
+         AND (w.content_type = 'poetry' OR w.is_poetry_format = 1)
+         AND w.id != ?
+       ORDER BY COALESCE(w.published_at, w.created_at) DESC
+       LIMIT 1`
+    )
+    .get(currentWorkId) as { slug: string; title: string } | undefined;
+  return row ?? null;
 }
 
 export function insertContactMessage(input: {
@@ -713,6 +771,7 @@ export function saveWorkRecord(input: {
   content_html: string;
   cover_url: string | null;
   category_id: string;
+  content_type?: ContentType;
   publication_status: PublicationStatus;
   story_status: StoryStatus;
   is_featured: boolean;
@@ -729,6 +788,19 @@ export function saveWorkRecord(input: {
 } {
   const db = getDb();
   const now = new Date().toISOString();
+
+  const catRow = db
+    .prepare("SELECT slug, supports_chapters FROM categories WHERE id = ?")
+    .get(input.category_id) as
+    | { slug: string; supports_chapters: number }
+    | undefined;
+  const resolvedContentType: ContentType =
+    input.content_type ??
+    (input.is_poetry_format || catRow?.slug === "puisi"
+      ? "poetry"
+      : catRow?.supports_chapters || catRow?.slug === "novel"
+        ? "novel"
+        : "short_story");
 
   if (input.id) {
     const existing = db
@@ -760,6 +832,7 @@ export function saveWorkRecord(input: {
           content_html = ?,
           cover_url = ?,
           category_id = ?,
+          content_type = ?,
           publication_status = ?,
           story_status = ?,
           is_featured = ?,
@@ -776,12 +849,13 @@ export function saveWorkRecord(input: {
         input.content_html,
         input.cover_url,
         input.category_id,
+        resolvedContentType,
         input.publication_status,
         input.story_status,
         input.is_featured ? 1 : 0,
         input.featured_order,
         input.is_sample ? 1 : 0,
-        input.is_poetry_format ? 1 : 0,
+        resolvedContentType === "poetry" || input.is_poetry_format ? 1 : 0,
         publishedAt,
         now,
         input.id
@@ -826,9 +900,9 @@ export function saveWorkRecord(input: {
     db.prepare(
       `INSERT INTO works (
         id, title, slug, synopsis, content_html, cover_url, category_id,
-        publication_status, story_status, is_featured, featured_order,
+        content_type, publication_status, story_status, is_featured, featured_order,
         is_sample, is_poetry_format, published_at, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       newId,
       input.title,
@@ -837,12 +911,13 @@ export function saveWorkRecord(input: {
       input.content_html,
       input.cover_url,
       input.category_id,
+      resolvedContentType,
       input.publication_status,
       input.story_status,
       input.is_featured ? 1 : 0,
       input.featured_order,
       input.is_sample ? 1 : 0,
-      input.is_poetry_format ? 1 : 0,
+      resolvedContentType === "poetry" || input.is_poetry_format ? 1 : 0,
       publishedAt,
       now,
       now
@@ -918,6 +993,7 @@ export function getWorkSlugById(workId: string): string | null {
 export function saveChapterRecord(input: {
   id?: string;
   work_id: string;
+  part_title?: string;
   title: string;
   slug: string;
   content_html: string;
@@ -925,6 +1001,7 @@ export function saveChapterRecord(input: {
 }): Chapter {
   const db = getDb();
   const now = new Date().toISOString();
+  const cleanPartTitle = (input.part_title ?? "").trim();
 
   if (input.id) {
     const existing = db
@@ -946,6 +1023,7 @@ export function saveChapterRecord(input: {
 
     db.prepare(
       `UPDATE chapters SET
+        part_title = ?,
         title = ?,
         slug = ?,
         content_html = ?,
@@ -954,6 +1032,7 @@ export function saveChapterRecord(input: {
         updated_at = ?
       WHERE id = ? AND work_id = ?`
     ).run(
+      cleanPartTitle,
       input.title,
       input.slug,
       input.content_html,
@@ -964,9 +1043,10 @@ export function saveChapterRecord(input: {
       input.work_id
     );
 
-    return db
+    const savedRow = db
       .prepare("SELECT * FROM chapters WHERE id = ?")
-      .get(input.id) as Chapter;
+      .get(input.id) as Chapter & { part_title?: string };
+    return { ...savedRow, part_title: savedRow.part_title ?? "" };
   }
 
   const last = db
@@ -981,12 +1061,13 @@ export function saveChapterRecord(input: {
 
   db.prepare(
     `INSERT INTO chapters (
-      id, work_id, title, slug, content_html, chapter_order,
+      id, work_id, part_title, title, slug, content_html, chapter_order,
       publication_status, published_at, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     newId,
     input.work_id,
+    cleanPartTitle,
     input.title,
     input.slug,
     input.content_html,
@@ -997,9 +1078,10 @@ export function saveChapterRecord(input: {
     now
   );
 
-  return db
+  const createdRow = db
     .prepare("SELECT * FROM chapters WHERE id = ?")
-    .get(newId) as Chapter;
+    .get(newId) as Chapter & { part_title?: string };
+  return { ...createdRow, part_title: createdRow.part_title ?? "" };
 }
 
 export function deleteChapterRecord(workId: string, chapterId: string): void {
@@ -1255,17 +1337,33 @@ interface RawInstagramSettingsRow {
 
 interface RawInstagramPostRow {
   id: string;
+  title?: string;
+  slug?: string | null;
   source: FeedSource;
+  source_type?: FeedSourceType;
+  source_url?: string | null;
+  embed_html?: string | null;
   instagram_media_id: string | null;
   instagram_shortcode: string | null;
   instagram_type: FeedInstagramType | null;
   permalink: string | null;
   media_type: FeedMediaType;
+  content_type?: ContentType;
+  feed_content_type?: FeedUnifiedContentType;
+  linked_work_content_type?: ContentType | null;
   accent: FeedAccent | null;
   cover_image_url: string | null;
+  thumbnail_url?: string | null;
   slides_json: string;
   caption: string;
+  description?: string;
+  hashtags_json?: string;
+  category?: string;
+  author?: string;
   published_at: string;
+  status?: PublicationStatus;
+  import_status?: FeedImportStatus;
+  import_error?: string | null;
   linked_work_id: string | null;
   linked_work_slug?: string | null;
   linked_work_title?: string | null;
@@ -1278,6 +1376,18 @@ interface RawInstagramPostRow {
   updated_at: string;
 }
 
+interface RawContentMediaRow {
+  media_id: string;
+  content_id: string;
+  media_type: "image" | "video";
+  media_url: string;
+  thumbnail_url: string | null;
+  width: number | null;
+  height: number | null;
+  slide_order: number;
+  alt_text: string;
+}
+
 function parseSlidesJson(raw: string): FeedSlide[] {
   try {
     const parsed = JSON.parse(raw);
@@ -1288,10 +1398,17 @@ function parseSlidesJson(raw: string): FeedSlide[] {
       )
       .map((s) => ({
         imageUrl: typeof s.imageUrl === "string" && s.imageUrl ? s.imageUrl : undefined,
+        videoUrl: typeof s.videoUrl === "string" && s.videoUrl ? s.videoUrl : undefined,
         videoPosterUrl:
           typeof s.videoPosterUrl === "string" && s.videoPosterUrl
             ? s.videoPosterUrl
             : undefined,
+        thumbnailUrl:
+          typeof s.thumbnailUrl === "string" && s.thumbnailUrl
+            ? s.thumbnailUrl
+            : undefined,
+        width: typeof s.width === "number" ? s.width : undefined,
+        height: typeof s.height === "number" ? s.height : undefined,
         alt: typeof s.alt === "string" && s.alt ? s.alt : "Postingan Suka Cerita",
         quoteText:
           typeof s.quoteText === "string" && s.quoteText ? s.quoteText : undefined,
@@ -1301,6 +1418,52 @@ function parseSlidesJson(raw: string): FeedSlide[] {
   } catch {
     return [];
   }
+}
+
+function parseHashtagsJson(raw: string | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function loadMediaMapForContents(
+  contentIds: string[]
+): Map<string, ContentMediaItem[]> {
+  const map = new Map<string, ContentMediaItem[]>();
+  if (contentIds.length === 0) return map;
+  const db = getDb();
+  const placeholders = contentIds.map(() => "?").join(",");
+  const rows = db
+    .prepare(
+      `SELECT media_id, content_id, media_type, media_url, thumbnail_url, width, height, slide_order, alt_text
+       FROM content_media
+       WHERE content_id IN (${placeholders})
+       ORDER BY slide_order ASC`
+    )
+    .all(...contentIds) as RawContentMediaRow[];
+
+  for (const r of rows) {
+    const list = map.get(r.content_id) ?? [];
+    list.push({
+      mediaId: r.media_id,
+      contentId: r.content_id,
+      mediaType: r.media_type,
+      mediaUrl: r.media_url,
+      thumbnailUrl: r.thumbnail_url,
+      width: r.width,
+      height: r.height,
+      slideOrder: r.slide_order,
+      altText: r.alt_text,
+    });
+    map.set(r.content_id, list);
+  }
+  return map;
 }
 
 function mapInstagramSettings(
@@ -1322,26 +1485,73 @@ function mapInstagramSettings(
   };
 }
 
-function mapFeedPost(row: RawInstagramPostRow): FeedPost {
+function mapFeedPost(
+  row: RawInstagramPostRow,
+  mediaList?: ContentMediaItem[]
+): FeedPost {
+  const resolvedSourceType: FeedSourceType =
+    row.source_type ??
+    (row.source === "graph-api"
+      ? "instagram_sync"
+      : row.source === "instagram-url"
+        ? "instagram_import"
+        : "manual");
+  const resolvedStatus: PublicationStatus =
+    row.status ?? (row.is_visible ? "published" : "draft");
+  const resolvedContentType: ContentType =
+    row.linked_work_content_type ??
+    row.content_type ??
+    (row.highlight_group === "Puisi"
+      ? "poetry"
+      : row.highlight_group === "Novel"
+        ? "novel"
+        : "quote");
+  const slides = parseSlidesJson(row.slides_json);
+  const coverImageUrl = row.cover_image_url ?? slides[0]?.imageUrl ?? undefined;
+  const thumbnailUrl =
+    row.thumbnail_url ?? slides[0]?.thumbnailUrl ?? coverImageUrl;
+
   return {
     id: row.id,
+    title: row.title?.trim() || undefined,
+    slug: row.slug ?? undefined,
     source: row.source,
+    sourceType: resolvedSourceType,
+    sourceUrl: row.source_url ?? row.permalink ?? undefined,
+    embedHtml: row.embed_html ?? undefined,
     instagramMediaId: row.instagram_media_id ?? undefined,
     instagramShortcode: row.instagram_shortcode ?? undefined,
     instagramType: row.instagram_type ?? undefined,
-    permalink: row.permalink ?? undefined,
+    permalink: row.permalink ?? row.source_url ?? undefined,
     mediaType: row.media_type,
+    contentType: resolvedContentType,
+    feedContentType:
+      row.feed_content_type ??
+      (row.media_type === "VIDEO"
+        ? "reel"
+        : row.media_type === "CAROUSEL_ALBUM"
+          ? "carousel"
+          : resolvedContentType),
     accent: row.accent ?? "terracotta",
-    coverImageUrl: row.cover_image_url ?? undefined,
-    slides: parseSlidesJson(row.slides_json),
+    coverImageUrl,
+    thumbnailUrl,
+    slides,
+    media: mediaList ?? [],
     caption: row.caption ?? "",
+    description: row.description ?? "",
+    hashtags: parseHashtagsJson(row.hashtags_json),
+    category: row.category || row.highlight_group || "Terbaru",
+    author: row.author || "Ahmad Farel",
     publishedAt: row.published_at,
+    status: resolvedStatus,
+    importStatus: row.import_status ?? "idle",
+    importError: row.import_error ?? null,
     linkedWorkId: row.linked_work_id ?? undefined,
     linkedWorkSlug: row.linked_work_slug ?? undefined,
     linkedWorkTitle: row.linked_work_title ?? undefined,
     highlightGroup: row.highlight_group ?? undefined,
     isPinned: Boolean(row.is_pinned),
-    isVisible: Boolean(row.is_visible),
+    isVisible: Boolean(row.is_visible) && resolvedStatus === "published",
     isExample: Boolean(row.is_example),
     sortOrder: Number(row.sort_order ?? 0),
     createdAt: row.created_at,
@@ -1365,15 +1575,16 @@ export function getPublicFeedData(): {
   const settings = getInstagramSettings();
 
   const whereClause = settings.show_examples
-    ? "p.is_visible = 1"
-    : "p.is_visible = 1 AND p.is_example = 0";
+    ? "p.is_visible = 1 AND p.status = 'published'"
+    : "p.is_visible = 1 AND p.status = 'published' AND p.is_example = 0";
 
   const rows = db
     .prepare(
       `SELECT
         p.*,
         CASE WHEN w.publication_status = 'published' THEN w.slug ELSE NULL END AS linked_work_slug,
-        CASE WHEN w.publication_status = 'published' THEN w.title ELSE NULL END AS linked_work_title
+        CASE WHEN w.publication_status = 'published' THEN w.title ELSE NULL END AS linked_work_title,
+        CASE WHEN w.publication_status = 'published' THEN w.content_type ELSE NULL END AS linked_work_content_type
        FROM instagram_posts p
        LEFT JOIN works w ON w.id = p.linked_work_id
        WHERE ${whereClause}
@@ -1381,9 +1592,85 @@ export function getPublicFeedData(): {
     )
     .all() as RawInstagramPostRow[];
 
+  const mediaMap = loadMediaMapForContents(rows.map((r) => r.id));
+
   return {
     settings,
-    posts: rows.map(mapFeedPost),
+    posts: rows.map((r) => mapFeedPost(r, mediaMap.get(r.id))),
+  };
+}
+
+export function getPublicFeedPage(params: {
+  page?: number;
+  limit?: number;
+  tab?: string;
+}): {
+  posts: FeedPost[];
+  page: number;
+  limit: number;
+  total: number;
+  hasMore: boolean;
+} {
+  const db = getDb();
+  const settings = getInstagramSettings();
+  const page = Math.max(1, params.page ?? 1);
+  const limit = Math.min(24, Math.max(1, params.limit ?? 6));
+  const offset = (page - 1) * limit;
+
+  const conditions = ["p.is_visible = 1", "p.status = 'published'"];
+  if (!settings.show_examples) {
+    conditions.push("p.is_example = 0");
+  }
+
+  switch (params.tab) {
+    case "post":
+      conditions.push("p.media_type = 'IMAGE'");
+      break;
+    case "reels":
+      conditions.push("p.media_type = 'VIDEO'");
+      break;
+    case "carousel":
+      conditions.push("p.media_type = 'CAROUSEL_ALBUM'");
+      break;
+    case "quote":
+      conditions.push("p.media_type = 'QUOTE'");
+      break;
+    default:
+      break;
+  }
+
+  const whereSql = conditions.join(" AND ");
+  const total = Number(
+    (
+      db
+        .prepare(`SELECT COUNT(*) AS cnt FROM instagram_posts p WHERE ${whereSql}`)
+        .get() as { cnt: number }
+    ).cnt
+  );
+
+  const rows = db
+    .prepare(
+      `SELECT
+        p.*,
+        CASE WHEN w.publication_status = 'published' THEN w.slug ELSE NULL END AS linked_work_slug,
+        CASE WHEN w.publication_status = 'published' THEN w.title ELSE NULL END AS linked_work_title,
+        CASE WHEN w.publication_status = 'published' THEN w.content_type ELSE NULL END AS linked_work_content_type
+       FROM instagram_posts p
+       LEFT JOIN works w ON w.id = p.linked_work_id
+       WHERE ${whereSql}
+       ORDER BY p.is_pinned DESC, p.sort_order ASC, p.published_at DESC
+       LIMIT ? OFFSET ?`
+    )
+    .all(limit, offset) as RawInstagramPostRow[];
+
+  const mediaMap = loadMediaMapForContents(rows.map((r) => r.id));
+
+  return {
+    posts: rows.map((r) => mapFeedPost(r, mediaMap.get(r.id))),
+    page,
+    limit,
+    total,
+    hasMore: offset + rows.length < total,
   };
 }
 
@@ -1394,14 +1681,45 @@ export function getAdminFeedPosts(): FeedPost[] {
       `SELECT
         p.*,
         w.slug AS linked_work_slug,
-        w.title AS linked_work_title
+        w.title AS linked_work_title,
+        w.content_type AS linked_work_content_type
        FROM instagram_posts p
        LEFT JOIN works w ON w.id = p.linked_work_id
        ORDER BY p.is_pinned DESC, p.sort_order ASC, p.published_at DESC`
     )
     .all() as RawInstagramPostRow[];
 
-  return rows.map(mapFeedPost);
+  const mediaMap = loadMediaMapForContents(rows.map((r) => r.id));
+  return rows.map((r) => mapFeedPost(r, mediaMap.get(r.id)));
+}
+
+export function getAdminFeedStats(): FeedDashboardStats {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT
+        COUNT(*) AS total,
+        SUM(CASE WHEN status = 'published' AND is_visible = 1 THEN 1 ELSE 0 END) AS published,
+        SUM(CASE WHEN status = 'draft' OR is_visible = 0 THEN 1 ELSE 0 END) AS draft,
+        SUM(CASE WHEN source_type IN ('instagram_import', 'instagram_sync') AND import_status = 'imported' THEN 1 ELSE 0 END) AS imported,
+        SUM(CASE WHEN import_status = 'failed' THEN 1 ELSE 0 END) AS failed
+       FROM instagram_posts`
+    )
+    .get() as {
+    total: number;
+    published: number | null;
+    draft: number | null;
+    imported: number | null;
+    failed: number | null;
+  };
+
+  return {
+    total: Number(row.total ?? 0),
+    published: Number(row.published ?? 0),
+    draft: Number(row.draft ?? 0),
+    imported: Number(row.imported ?? 0),
+    failed: Number(row.failed ?? 0),
+  };
 }
 
 export function saveInstagramSettingsRecord(input: {
@@ -1456,78 +1774,226 @@ export function recordInstagramSyncMeta(syncedCount: number): void {
   ).run(now, syncedCount, now);
 }
 
+function syncContentMediaRows(
+  contentId: string,
+  slides: FeedSlide[],
+  now: string
+): void {
+  const db = getDb();
+  db.prepare("DELETE FROM content_media WHERE content_id = ?").run(contentId);
+
+  const insertMedia = db.prepare(
+    `INSERT INTO content_media (
+      media_id, content_id, media_type, media_url, thumbnail_url,
+      width, height, slide_order, alt_text, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  );
+
+  slides.forEach((slide, idx) => {
+    const mediaUrl = slide.videoUrl || slide.imageUrl;
+    if (!mediaUrl) return;
+    insertMedia.run(
+      crypto.randomUUID(),
+      contentId,
+      slide.videoUrl ? "video" : "image",
+      mediaUrl,
+      slide.thumbnailUrl ?? slide.videoPosterUrl ?? slide.imageUrl ?? null,
+      slide.width ?? null,
+      slide.height ?? null,
+      idx,
+      slide.alt || `Media ${idx + 1}`,
+      now
+    );
+  });
+}
+
 export function saveFeedPostRecord(input: {
   id?: string;
+  title?: string;
+  slug?: string | null;
   source: FeedSource;
+  sourceType?: FeedSourceType;
+  sourceUrl?: string | null;
+  embedHtml?: string | null;
   instagramMediaId?: string | null;
   instagramShortcode?: string | null;
   instagramType?: FeedInstagramType | null;
   permalink?: string | null;
   mediaType: FeedMediaType;
+  contentType?: ContentType;
+  feedContentType?: FeedUnifiedContentType;
   accent?: FeedAccent | null;
   coverImageUrl?: string | null;
+  thumbnailUrl?: string | null;
   slides: FeedSlide[];
   caption: string;
+  description?: string;
+  hashtags?: string[];
+  category?: string;
+  author?: string;
   publishedAt: string;
+  status?: PublicationStatus;
+  importStatus?: FeedImportStatus;
+  importError?: string | null;
   linkedWorkId?: string | null;
   highlightGroup?: FeedHighlightGroup | null;
   isPinned: boolean;
   isVisible: boolean;
   isExample?: boolean;
+  sortOrder?: number;
+  upsertBySourceUrl?: boolean;
 }): FeedPost {
   const db = getDb();
   const now = new Date().toISOString();
   const slidesJson = JSON.stringify(input.slides);
+  const resolvedSourceType: FeedSourceType =
+    input.sourceType ??
+    (input.source === "graph-api"
+      ? "instagram_sync"
+      : input.source === "instagram-url"
+        ? "instagram_import"
+        : "manual");
+  const resolvedContentType: ContentType =
+    input.contentType ??
+    (input.highlightGroup === "Puisi"
+      ? "poetry"
+      : input.highlightGroup === "Novel"
+        ? "novel"
+        : "quote");
+  const resolvedFeedContentType: FeedUnifiedContentType =
+    input.feedContentType ??
+    (input.mediaType === "VIDEO"
+      ? "reel"
+      : input.mediaType === "CAROUSEL_ALBUM"
+        ? "carousel"
+        : resolvedContentType);
+  const resolvedStatus: PublicationStatus =
+    input.status ?? (input.isVisible ? "published" : "draft");
+  const resolvedVisible = resolvedStatus === "published" && input.isVisible;
+  const resolvedSourceUrl =
+    (input.sourceUrl ?? input.permalink ?? "").trim() || null;
+  const resolvedTitle = (input.title ?? "").trim();
+  const resolvedSlug =
+    input.slug?.trim() ||
+    (resolvedTitle ? `${slugify(resolvedTitle)}-${crypto.randomBytes(2).toString("hex")}` : null);
+  const resolvedCategory =
+    (input.category ?? input.highlightGroup ?? "Terbaru").trim() || "Terbaru";
+  const resolvedThumb =
+    input.thumbnailUrl ?? input.coverImageUrl ?? input.slides[0]?.thumbnailUrl ?? input.slides[0]?.imageUrl ?? null;
+  const hashtagsJson = JSON.stringify(input.hashtags ?? []);
+  const resolvedImportStatus: FeedImportStatus =
+    input.importStatus ??
+    (resolvedSourceType === "manual" ? "idle" : "imported");
 
-  if (input.id) {
+  // Cek duplikasi URL sumber (idempotensi unique constraint)
+  let targetId = input.id;
+  if (!targetId && resolvedSourceUrl) {
+    const dup = db
+      .prepare("SELECT id FROM instagram_posts WHERE source_url = ?")
+      .get(resolvedSourceUrl) as { id: string } | undefined;
+    if (dup) {
+      if (input.upsertBySourceUrl) {
+        targetId = dup.id;
+      } else {
+        throw new Error(
+          "URL postingan Instagram ini sudah pernah diimpor sebelumnya."
+        );
+      }
+    }
+  }
+
+  if (targetId) {
     const existing = db
-      .prepare("SELECT cover_image_url, slides_json FROM instagram_posts WHERE id = ?")
-      .get(input.id) as
-      | { cover_image_url: string | null; slides_json: string }
+      .prepare(
+        "SELECT cover_image_url, thumbnail_url, sort_order FROM instagram_posts WHERE id = ?"
+      )
+      .get(targetId) as
+      | {
+          cover_image_url: string | null;
+          thumbnail_url: string | null;
+          sort_order: number;
+        }
       | undefined;
 
     if (!existing) {
       throw new Error("Postingan feed tidak ditemukan.");
     }
 
-    db.prepare(
-      `UPDATE instagram_posts SET
-        source = ?,
-        instagram_media_id = ?,
-        instagram_shortcode = ?,
-        instagram_type = ?,
-        permalink = ?,
-        media_type = ?,
-        accent = ?,
-        cover_image_url = ?,
-        slides_json = ?,
-        caption = ?,
-        published_at = ?,
-        linked_work_id = ?,
-        highlight_group = ?,
-        is_pinned = ?,
-        is_visible = ?,
-        updated_at = ?
-      WHERE id = ?`
-    ).run(
-      input.source,
-      input.instagramMediaId ?? null,
-      input.instagramShortcode ?? null,
-      input.instagramType ?? null,
-      input.permalink ?? null,
-      input.mediaType,
-      input.accent ?? "terracotta",
-      input.coverImageUrl ?? null,
-      slidesJson,
-      input.caption,
-      input.publishedAt,
-      input.linkedWorkId ?? null,
-      input.highlightGroup ?? null,
-      input.isPinned ? 1 : 0,
-      input.isVisible ? 1 : 0,
-      now,
-      input.id
-    );
+    const tx = db.transaction(() => {
+      db.prepare(
+        `UPDATE instagram_posts SET
+          title = ?,
+          slug = COALESCE(?, slug),
+          source = ?,
+          source_type = ?,
+          source_url = ?,
+          embed_html = COALESCE(?, embed_html),
+          instagram_media_id = COALESCE(?, instagram_media_id),
+          instagram_shortcode = COALESCE(?, instagram_shortcode),
+          instagram_type = COALESCE(?, instagram_type),
+          permalink = ?,
+          media_type = ?,
+          content_type = ?,
+          feed_content_type = ?,
+          accent = ?,
+          cover_image_url = ?,
+          thumbnail_url = ?,
+          slides_json = ?,
+          caption = ?,
+          description = ?,
+          hashtags_json = ?,
+          category = ?,
+          author = ?,
+          published_at = ?,
+          status = ?,
+          import_status = ?,
+          import_error = ?,
+          linked_work_id = ?,
+          highlight_group = ?,
+          is_pinned = ?,
+          is_visible = ?,
+          sort_order = ?,
+          updated_at = ?
+        WHERE id = ?`
+      ).run(
+        resolvedTitle,
+        resolvedSlug,
+        input.source,
+        resolvedSourceType,
+        resolvedSourceUrl,
+        input.embedHtml ?? null,
+        input.instagramMediaId ?? null,
+        input.instagramShortcode ?? null,
+        input.instagramType ?? null,
+        resolvedSourceUrl,
+        input.mediaType,
+        resolvedContentType,
+        resolvedFeedContentType,
+        input.accent ?? "terracotta",
+        input.coverImageUrl ?? null,
+        resolvedThumb,
+        slidesJson,
+        input.caption,
+        input.description ?? "",
+        hashtagsJson,
+        resolvedCategory,
+        input.author ?? "Ahmad Farel",
+        input.publishedAt,
+        resolvedStatus,
+        resolvedImportStatus,
+        input.importError ?? null,
+        input.linkedWorkId ?? null,
+        input.highlightGroup ?? null,
+        input.isPinned ? 1 : 0,
+        resolvedVisible ? 1 : 0,
+        typeof input.sortOrder === "number" ? input.sortOrder : existing.sort_order,
+        now,
+        targetId
+      );
+
+      syncContentMediaRows(targetId!, input.slides, now);
+    });
+    tx();
 
     if (
       existing.cover_image_url &&
@@ -1538,53 +2004,88 @@ export function saveFeedPostRecord(input: {
 
     const updated = db
       .prepare("SELECT * FROM instagram_posts WHERE id = ?")
-      .get(input.id) as RawInstagramPostRow;
-    return mapFeedPost(updated);
+      .get(targetId) as RawInstagramPostRow;
+    const mediaMap = loadMediaMapForContents([targetId]);
+    return mapFeedPost(updated, mediaMap.get(targetId));
   }
 
   const minRow = db
     .prepare("SELECT MIN(sort_order) AS min_order FROM instagram_posts")
     .get() as { min_order: number | null } | undefined;
   const nextOrder =
-    minRow?.min_order !== null && minRow?.min_order !== undefined
-      ? Number(minRow.min_order) - 1
-      : 0;
+    typeof input.sortOrder === "number"
+      ? input.sortOrder
+      : minRow?.min_order !== null && minRow?.min_order !== undefined
+        ? Number(minRow.min_order) - 1
+        : 0;
   const newId = crypto.randomUUID();
 
-  db.prepare(
-    `INSERT INTO instagram_posts (
-      id, source, instagram_media_id, instagram_shortcode, instagram_type,
-      permalink, media_type, accent, cover_image_url, slides_json, caption,
-      published_at, linked_work_id, highlight_group, is_pinned, is_visible,
-      is_example, sort_order, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    newId,
-    input.source,
-    input.instagramMediaId ?? null,
-    input.instagramShortcode ?? null,
-    input.instagramType ?? null,
-    input.permalink ?? null,
-    input.mediaType,
-    input.accent ?? "terracotta",
-    input.coverImageUrl ?? null,
-    slidesJson,
-    input.caption,
-    input.publishedAt,
-    input.linkedWorkId ?? null,
-    input.highlightGroup ?? null,
-    input.isPinned ? 1 : 0,
-    input.isVisible ? 1 : 0,
-    input.isExample ? 1 : 0,
-    nextOrder,
-    now,
-    now
-  );
+  const tx = db.transaction(() => {
+    db.prepare(
+      `INSERT INTO instagram_posts (
+        id, title, slug, source, source_type, source_url, embed_html,
+        instagram_media_id, instagram_shortcode, instagram_type, permalink,
+        media_type, content_type, feed_content_type, accent,
+        cover_image_url, thumbnail_url, slides_json, caption, description,
+        hashtags_json, category, author, published_at, status,
+        import_status, import_error, linked_work_id, highlight_group,
+        is_pinned, is_visible, is_example, sort_order, created_at, updated_at
+      ) VALUES (
+        ?, ?, ?, ?, ?, ?, ?,
+        ?, ?, ?, ?,
+        ?, ?, ?, ?,
+        ?, ?, ?, ?, ?,
+        ?, ?, ?, ?, ?,
+        ?, ?, ?, ?,
+        ?, ?, ?, ?, ?, ?
+      )`
+    ).run(
+      newId,
+      resolvedTitle,
+      resolvedSlug,
+      input.source,
+      resolvedSourceType,
+      resolvedSourceUrl,
+      input.embedHtml ?? null,
+      input.instagramMediaId ?? null,
+      input.instagramShortcode ?? null,
+      input.instagramType ?? null,
+      resolvedSourceUrl,
+      input.mediaType,
+      resolvedContentType,
+      resolvedFeedContentType,
+      input.accent ?? "terracotta",
+      input.coverImageUrl ?? null,
+      resolvedThumb,
+      slidesJson,
+      input.caption,
+      input.description ?? "",
+      hashtagsJson,
+      resolvedCategory,
+      input.author ?? "Ahmad Farel",
+      input.publishedAt,
+      resolvedStatus,
+      resolvedImportStatus,
+      input.importError ?? null,
+      input.linkedWorkId ?? null,
+      input.highlightGroup ?? null,
+      input.isPinned ? 1 : 0,
+      resolvedVisible ? 1 : 0,
+      input.isExample ? 1 : 0,
+      nextOrder,
+      now,
+      now
+    );
+
+    syncContentMediaRows(newId, input.slides, now);
+  });
+  tx();
 
   const created = db
     .prepare("SELECT * FROM instagram_posts WHERE id = ?")
     .get(newId) as RawInstagramPostRow;
-  return mapFeedPost(created);
+  const mediaMap = loadMediaMapForContents([newId]);
+  return mapFeedPost(created, mediaMap.get(newId));
 }
 
 export function upsertGraphFeedPostRecord(input: {
@@ -1594,61 +2095,95 @@ export function upsertGraphFeedPostRecord(input: {
   permalink?: string | null;
   mediaType: FeedMediaType;
   coverImageUrl?: string | null;
+  thumbnailUrl?: string | null;
   slides: FeedSlide[];
   caption: string;
   publishedAt: string;
-}): void {
+}): "created" | "skipped" {
   const db = getDb();
-  const now = new Date().toISOString();
   const existing = db
-    .prepare("SELECT id, cover_image_url FROM instagram_posts WHERE instagram_media_id = ?")
-    .get(input.instagramMediaId) as
-    | { id: string; cover_image_url: string | null }
+    .prepare(
+      `SELECT id FROM instagram_posts
+       WHERE instagram_media_id = ?
+          OR (source_url IS NOT NULL AND source_url = ?)`
+    )
+    .get(input.instagramMediaId, input.permalink ?? "") as
+    | { id: string }
     | undefined;
 
+  // Idempoten: media yang sudah pernah diimpor tidak diduplikasi & tidak menimpa kurasi admin
   if (existing) {
-    db.prepare(
-      `UPDATE instagram_posts SET
-        permalink = COALESCE(?, permalink),
-        media_type = ?,
-        cover_image_url = COALESCE(?, cover_image_url),
-        slides_json = CASE WHEN ? != '[]' THEN ? ELSE slides_json END,
-        caption = ?,
-        published_at = ?,
-        updated_at = ?
-      WHERE id = ?`
-    ).run(
-      input.permalink ?? null,
-      input.mediaType,
-      input.coverImageUrl ?? null,
-      JSON.stringify(input.slides),
-      JSON.stringify(input.slides),
-      input.caption,
-      input.publishedAt,
-      now,
-      existing.id
-    );
-    return;
+    return "skipped";
   }
 
+  const titleFromCaption = input.caption
+    .replace(/#[\w\u00C0-\u024F]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
+
+  // Media hasil sync baru masuk sebagai DRAFT agar melewati manual approval admin sebelum publish
   saveFeedPostRecord({
+    title: titleFromCaption || "Sinkronisasi Instagram",
     source: "graph-api",
+    sourceType: "instagram_sync",
+    sourceUrl: input.permalink ?? null,
     instagramMediaId: input.instagramMediaId,
     instagramShortcode: input.instagramShortcode ?? null,
     instagramType: input.instagramType ?? null,
     permalink: input.permalink ?? null,
     mediaType: input.mediaType,
+    contentType: "quote",
+    feedContentType:
+      input.mediaType === "VIDEO"
+        ? "reel"
+        : input.mediaType === "CAROUSEL_ALBUM"
+          ? "carousel"
+          : "quote",
     accent: "terracotta",
     coverImageUrl: input.coverImageUrl ?? null,
+    thumbnailUrl: input.thumbnailUrl ?? input.coverImageUrl ?? null,
     slides: input.slides,
     caption: input.caption,
     publishedAt: input.publishedAt,
+    status: "draft",
+    importStatus: "imported",
     linkedWorkId: null,
     highlightGroup: "Terbaru",
+    category: "Terbaru",
     isPinned: false,
-    isVisible: true,
+    isVisible: false,
     isExample: false,
+    upsertBySourceUrl: true,
   });
+
+  return "created";
+}
+
+export function setFeedPostStatusRecord(
+  id: string,
+  status: PublicationStatus
+): void {
+  const db = getDb();
+  const isVisible = status === "published" ? 1 : 0;
+  db.prepare(
+    "UPDATE instagram_posts SET status = ?, is_visible = ?, updated_at = ? WHERE id = ?"
+  ).run(status, isVisible, new Date().toISOString(), id);
+}
+
+export function getAdminFeedPostById(id: string): FeedPost | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT p.*, w.slug AS linked_work_slug, w.title AS linked_work_title
+       FROM instagram_posts p
+       LEFT JOIN works w ON w.id = p.linked_work_id
+       WHERE p.id = ?`
+    )
+    .get(id) as RawInstagramPostRow | undefined;
+  if (!row) return null;
+  const mediaMap = loadMediaMapForContents([row.id]);
+  return mapFeedPost(row, mediaMap.get(row.id));
 }
 
 export function deleteFeedPostRecord(id: string): void {
@@ -1686,8 +2221,13 @@ export function toggleVisibleFeedPostRecord(
 ): void {
   const db = getDb();
   db.prepare(
-    "UPDATE instagram_posts SET is_visible = ?, updated_at = ? WHERE id = ?"
-  ).run(isVisible ? 1 : 0, new Date().toISOString(), id);
+    "UPDATE instagram_posts SET is_visible = ?, status = ?, updated_at = ? WHERE id = ?"
+  ).run(
+    isVisible ? 1 : 0,
+    isVisible ? "published" : "draft",
+    new Date().toISOString(),
+    id
+  );
 }
 
 export function reorderFeedPostsRecord(orderedIds: string[]): void {

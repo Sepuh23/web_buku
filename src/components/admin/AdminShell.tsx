@@ -30,7 +30,7 @@ const NAV_ITEMS = [
   { href: "/admin/karya", label: "Kelola Karya", icon: BookOpen, exact: false },
   { href: "/admin/unggulan", label: "Karya Unggulan", icon: Star, exact: false },
   {
-    href: "/admin/feed",
+    href: "/admin/feeds",
     label: "Feed Instagram",
     icon: Camera,
     exact: false,

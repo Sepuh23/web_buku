@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type {
   Category,
+  ContentType,
   Genre,
   PublicationStatus,
   StoryStatus,
@@ -58,6 +59,15 @@ export function WorkEditorForm({
     initialWork?.cover_url ?? null
   );
   const [categoryId, setCategoryId] = useState(defaultCategoryId);
+  const [contentType, setContentType] = useState<ContentType>(() => {
+    if (initialWork?.content_type) return initialWork.content_type;
+    const cat = categories.find((c) => c.id === defaultCategoryId);
+    if (cat?.slug === "puisi" || initialWork?.is_poetry_format) return "poetry";
+    if (cat?.supports_chapters || cat?.slug === "novel" || cat?.slug === "buku") {
+      return "novel";
+    }
+    return "short_story";
+  });
   const [publicationStatus, setPublicationStatus] =
     useState<PublicationStatus>(initialWork?.publication_status ?? "draft");
   const [storyStatus, setStoryStatus] = useState<StoryStatus>(
@@ -101,6 +111,17 @@ export function WorkEditorForm({
       const nextCat = categories.find((c) => c.id === nextCategoryId);
       if (nextCat?.slug === "puisi") {
         setIsPoetryFormat(true);
+        setContentType("poetry");
+      } else if (
+        nextCat?.supports_chapters ||
+        nextCat?.slug === "novel" ||
+        nextCat?.slug === "buku"
+      ) {
+        setIsPoetryFormat(false);
+        setContentType("novel");
+      } else {
+        setIsPoetryFormat(false);
+        setContentType("short_story");
       }
     }
   }
@@ -134,6 +155,7 @@ export function WorkEditorForm({
       content_html: contentHtml,
       cover_url: coverUrl,
       category_id: categoryId,
+      content_type: contentType,
       publication_status: overrideStatus ?? publicationStatus,
       story_status: storyStatus,
       is_featured: isFeatured,
@@ -151,6 +173,7 @@ export function WorkEditorForm({
       contentHtml,
       coverUrl,
       categoryId,
+      contentType,
       publicationStatus,
       storyStatus,
       isFeatured,
@@ -474,6 +497,40 @@ export function WorkEditorForm({
                     {cat.supports_chapters ? " (Multi-Bab)" : ""}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="work-content-type"
+                className="block text-sm font-medium text-ink mb-1.5"
+              >
+                Pengalaman Baca (Tipe Karya)
+              </label>
+              <select
+                id="work-content-type"
+                value={contentType}
+                onChange={(e) => {
+                  const next = e.target.value as ContentType;
+                  setContentType(next);
+                  if (next === "poetry") {
+                    setIsPoetryFormat(true);
+                  }
+                }}
+                className="w-full rounded-xl border border-border-strong bg-cream/60 px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-terracotta/25"
+              >
+                <option value="short_story">
+                  Cerpen — Naskah utuh satu bacaan
+                </option>
+                <option value="novel">
+                  Novel / Buku — Multi-bab &amp; Daftar Isi
+                </option>
+                <option value="poetry">
+                  Puisi — Jaga bait &amp; jeda baris asli
+                </option>
+                <option value="quote">
+                  Kutipan — Panel kutipan tunggal
+                </option>
               </select>
             </div>
 

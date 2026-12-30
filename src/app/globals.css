@@ -144,7 +144,7 @@ html[data-theme="night"] {
   --font-sans: var(--font-dm-sans), -apple-system, BlinkMacSystemFont, sans-serif;
   --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
   --font-reading: var(--font-literata), Georgia, "Times New Roman", serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 html {
@@ -728,6 +728,48 @@ html[data-tab-hidden="true"] .poetry-branch-sway {
 .editorial-prose em,
 .editorial-prose i {
   font-style: italic;
+}
+
+/* Prosa untuk ShortStoryReader & NovelReader (Literata, spasi paragraf editorial lega) */
+.reading-prose p {
+  margin-bottom: 1.35em;
+}
+
+.reading-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.reading-prose h2,
+.reading-prose h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.25;
+  margin-top: 2em;
+  margin-bottom: 0.7em;
+  color: var(--ro-reading-ink);
+}
+
+.reading-prose h2 {
+  font-size: 1.65em;
+}
+
+.reading-prose h3 {
+  font-size: 1.35em;
+}
+
+.reading-prose blockquote {
+  border-left: 2px solid var(--accent-terracotta);
+  padding-left: 1.25rem;
+  margin: 1.75em 0;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.reading-prose hr {
+  border: 0;
+  border-top: 1px solid var(--border-hairline);
+  width: 5rem;
+  margin: 2.25em auto;
 }
 
 /* Mode khusus puisi */

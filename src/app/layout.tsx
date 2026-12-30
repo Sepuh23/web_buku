@@ -1,43 +1,38 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import {
-  Cormorant_Garamond,
-  DM_Sans,
-  JetBrains_Mono,
-  Literata,
-} from "next/font/google";
+import { Cormorant_Garamond, DM_Sans, Literata } from "next/font/google";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import { MotionAndThemeRoot } from "@/components/ui/MotionAndThemeRoot";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
   style: ["normal", "italic"],
   variable: "--font-cormorant",
   display: "swap",
-});
-
-const literata = Literata({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-literata",
-  display: "swap",
+  preload: true,
 });
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
   variable: "--font-dm-sans",
   display: "swap",
+  preload: true,
 });
 
-const jetbrainsMono = JetBrains_Mono({
+/**
+ * Literata dipakai khusus di halaman baca naskah panjang (Cerpen & Novel).
+ * preload: false agar tidak membebani initial load & LCP halaman Beranda.
+ */
+const literata = Literata({
   subsets: ["latin"],
   weight: ["400", "500"],
-  variable: "--font-jetbrains",
+  style: ["normal", "italic"],
+  variable: "--font-literata",
   display: "swap",
+  preload: false,
 });
 
 const SITE_URL =
@@ -75,7 +70,7 @@ export default function RootLayout({
       lang="id"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${cormorant.variable} ${literata.variable} ${dmSans.variable} ${jetbrainsMono.variable} h-full`}
+      className={`${cormorant.variable} ${literata.variable} ${dmSans.variable} h-full`}
     >
       <body className="min-h-full flex flex-col bg-cream text-ink antialiased">
         <Script

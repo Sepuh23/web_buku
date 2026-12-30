@@ -62,12 +62,28 @@ export function BookCoverArtifact({
         {coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={coverUrl}
+            src={
+              !priority &&
+              coverUrl.startsWith("/api/uploads/") &&
+              coverUrl.endsWith(".webp") &&
+              !coverUrl.includes("/thumb-")
+                ? coverUrl.replace("/api/uploads/", "/api/uploads/thumb-")
+                : coverUrl
+            }
             alt={`Sampul ${title}`}
+            width={400}
+            height={600}
             loading={priority ? "eager" : "lazy"}
-            decoding="async"
+            decoding={priority ? "sync" : "async"}
             fetchPriority={priority ? "high" : "auto"}
-            sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 240px"
+            onError={(e) => {
+              // Fallback aman ke gambar full-res bila thumbnail lama belum tersedia
+              const img = e.currentTarget;
+              if (coverUrl && img.src !== coverUrl && img.dataset.fb !== "1") {
+                img.dataset.fb = "1";
+                img.src = coverUrl;
+              }
+            }}
             className="w-full h-full object-cover"
           />
         ) : (

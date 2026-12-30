@@ -3,6 +3,7 @@ import {
   getAdminContactMessages as repoGetAdminContactMessages,
   getAdminDashboardStats as repoGetAdminDashboardStats,
   getAdminFeedPosts as repoGetAdminFeedPosts,
+  getAdminFeedStats as repoGetAdminFeedStats,
   getAdminSiteSettings as repoGetAdminSiteSettings,
   getAdminTaxonomies as repoGetAdminTaxonomies,
   getAdminWorkById as repoGetAdminWorkById,
@@ -13,6 +14,7 @@ import type {
   Category,
   Chapter,
   ContactMessage,
+  FeedDashboardStats,
   FeedPost,
   Genre,
   InstagramSettings,
@@ -63,4 +65,8 @@ export async function getAdminInstagramSettings(): Promise<InstagramSettings> {
 
 export async function getAdminFeedPosts(): Promise<FeedPost[]> {
   return repoGetAdminFeedPosts();
+}
+
+export async function getAdminFeedStats(): Promise<FeedDashboardStats> {
+  return repoGetAdminFeedStats();
 }

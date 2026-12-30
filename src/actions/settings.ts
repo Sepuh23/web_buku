@@ -1,8 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
+import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import { saveSiteSettingsRecord } from "@/lib/repository";
 import { isValidMediaUrl } from "@/lib/uploads";
 import { sanitizePlainText, sanitizeRichHtml } from "@/lib/sanitize";
@@ -98,11 +98,10 @@ export async function saveSiteSettingsAction(
       footer_note: sanitizePlainText(v.footer_note, 400),
     });
 
-    revalidatePath("/");
-    revalidatePath("/tentang");
-    revalidatePath("/kontak");
-    revalidatePath("/katalog");
-    revalidatePath("/admin/pengaturan");
+    invalidatePublicCaches(
+      [CACHE_TAGS.SETTINGS, CACHE_TAGS.HOME],
+      ["/", "/tentang", "/kontak", "/katalog", "/admin/pengaturan"]
+    );
     return { ok: true };
   } catch (err) {
     return {

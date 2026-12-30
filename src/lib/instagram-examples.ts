@@ -9,8 +9,15 @@ import type { FeedPost } from "@/types/database";
 export const INITIAL_INSTAGRAM_EXAMPLES: FeedPost[] = [
   {
     id: "example-ig-01",
+    title: "Kutipan Pembuka Rak Cerpen",
     source: "manual",
+    sourceType: "manual",
+    status: "published",
+    importStatus: "idle",
+    category: "Cerpen",
     mediaType: "QUOTE",
+    contentType: "quote",
+    feedContentType: "quote",
     accent: "terracotta",
     slides: [
       {
@@ -31,8 +38,15 @@ export const INITIAL_INSTAGRAM_EXAMPLES: FeedPost[] = [
   },
   {
     id: "example-ig-02",
+    title: "Cuplikan Bab Pembuka Novel",
     source: "manual",
+    sourceType: "manual",
+    status: "published",
+    importStatus: "idle",
+    category: "Novel",
     mediaType: "CAROUSEL_ALBUM",
+    contentType: "novel",
+    feedContentType: "carousel",
     accent: "slate",
     slides: [
       {
@@ -65,8 +79,15 @@ export const INITIAL_INSTAGRAM_EXAMPLES: FeedPost[] = [
   },
   {
     id: "example-ig-03",
+    title: "Larik Puisi Catatan Hujan",
     source: "manual",
+    sourceType: "manual",
+    status: "published",
+    importStatus: "idle",
+    category: "Puisi",
     mediaType: "QUOTE",
+    contentType: "poetry",
+    feedContentType: "poetry",
     accent: "ochre",
     slides: [
       {
@@ -87,8 +108,15 @@ export const INITIAL_INSTAGRAM_EXAMPLES: FeedPost[] = [
   },
   {
     id: "example-ig-04",
+    title: "Catatan Edisi Perdana Suka Cerita",
     source: "manual",
+    sourceType: "manual",
+    status: "published",
+    importStatus: "idle",
+    category: "Terbaru",
     mediaType: "IMAGE",
+    contentType: "quote",
+    feedContentType: "quote",
     accent: "terracotta",
     slides: [
       {
@@ -109,8 +137,15 @@ export const INITIAL_INSTAGRAM_EXAMPLES: FeedPost[] = [
   },
   {
     id: "example-ig-05",
+    title: "Catatan Meja Penyuntingan",
     source: "manual",
+    sourceType: "manual",
+    status: "published",
+    importStatus: "idle",
+    category: "Catatan",
     mediaType: "CAROUSEL_ALBUM",
+    contentType: "quote",
+    feedContentType: "carousel",
     accent: "ochre",
     slides: [
       {
@@ -137,8 +172,15 @@ export const INITIAL_INSTAGRAM_EXAMPLES: FeedPost[] = [
   },
   {
     id: "example-ig-06",
+    title: "Pratinjau Reels Ruang Baca Malam",
     source: "manual",
+    sourceType: "manual",
+    status: "published",
+    importStatus: "idle",
+    category: "Terbaru",
     mediaType: "VIDEO",
+    contentType: "quote",
+    feedContentType: "reel",
     accent: "slate",
     slides: [
       {

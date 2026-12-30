@@ -21,6 +21,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type {
+  ContentType,
   FeedAccent,
   FeedHighlightGroup,
   FeedMediaType,
@@ -96,6 +97,7 @@ export function InstagramFeedManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [instagramUrl, setInstagramUrl] = useState("");
   const [mediaType, setMediaType] = useState<FeedMediaType>("IMAGE");
+  const [contentType, setContentType] = useState<ContentType>("quote");
   const [accent, setAccent] = useState<FeedAccent>("terracotta");
   const [coverImageUrl, setCoverImageUrl] = useState<string | null>(null);
   const [quoteText, setQuoteText] = useState("");
@@ -131,6 +133,7 @@ export function InstagramFeedManager({
     setEditingId(null);
     setInstagramUrl("");
     setMediaType("IMAGE");
+    setContentType("quote");
     setAccent("terracotta");
     setCoverImageUrl(null);
     setQuoteText("");
@@ -147,6 +150,7 @@ export function InstagramFeedManager({
     setEditingId(post.id);
     setInstagramUrl(post.permalink ?? "");
     setMediaType(post.mediaType);
+    setContentType(post.contentType ?? "quote");
     setAccent(post.accent ?? "terracotta");
     setCoverImageUrl(post.coverImageUrl ?? post.slides[0]?.imageUrl ?? null);
     setQuoteText(post.slides[0]?.quoteText ?? "");
@@ -266,6 +270,7 @@ export function InstagramFeedManager({
       id: editingId ?? undefined,
       instagramUrl: instagramUrl.trim() || undefined,
       mediaType,
+      contentType,
       accent,
       coverImageUrl,
       quoteText: quoteText.trim() || undefined,
@@ -628,7 +633,7 @@ export function InstagramFeedManager({
             />
 
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label
                     htmlFor="ig-media-type"
@@ -648,6 +653,28 @@ export function InstagramFeedManager({
                     <option value="VIDEO">Reels</option>
                     <option value="CAROUSEL_ALBUM">Carousel</option>
                     <option value="QUOTE">Kutipan</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="ig-content-type"
+                    className="block text-sm font-medium text-ink mb-1.5"
+                  >
+                    Pengalaman Baca
+                  </label>
+                  <select
+                    id="ig-content-type"
+                    value={contentType}
+                    onChange={(e) =>
+                      setContentType(e.target.value as ContentType)
+                    }
+                    className="w-full rounded-xl border border-border-strong bg-cream/60 px-3 py-2.5 text-sm text-ink focus:outline-none focus:border-terracotta"
+                  >
+                    <option value="quote">Kutipan (Single Quote)</option>
+                    <option value="short_story">Cerpen (Short Story)</option>
+                    <option value="novel">Novel (Multi-Bab)</option>
+                    <option value="poetry">Puisi (Poetry Reader)</option>
                   </select>
                 </div>
 
@@ -913,6 +940,15 @@ export function InstagramFeedManager({
                             : post.source === "instagram-url"
                               ? "Link IG"
                               : "Manual"}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-cream border border-border-warm text-ink-soft">
+                        {post.contentType === "novel"
+                          ? "Novel"
+                          : post.contentType === "short_story"
+                            ? "Cerpen"
+                            : post.contentType === "poetry"
+                              ? "Puisi"
+                              : "Kutipan"}
                       </span>
                       {post.highlightGroup && (
                         <span className="text-ink-muted">

@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { getPublicWorkBySlug } from "@/lib/queries/public-queries";
+import {
+  getNextPublicPoem,
+  getPublicWorkBySlug,
+  getRelatedPublicWorks,
+} from "@/lib/queries/public-queries";
 import { sanitizeRichHtml } from "@/lib/sanitize";
 
 function countPlainWords(html: string): number {
@@ -34,12 +38,20 @@ export async function GET(
   }
 
   const { work, chapters } = result;
+  const [relatedWorks, nextPoem] = await Promise.all([
+    getRelatedPublicWorks(work.id, 3),
+    work.content_type === "poetry" || work.is_poetry_format
+      ? getNextPublicPoem(work.id)
+      : Promise.resolve(null),
+  ]);
+
   const sanitizedContentHtml = sanitizeRichHtml(work.content_html);
   const sanitizedChapters = chapters.map((ch) => {
     const html = sanitizeRichHtml(ch.content_html);
     const words = countPlainWords(html);
     return {
       id: ch.id,
+      partTitle: ch.part_title ?? "",
       title: ch.title,
       slug: ch.slug,
       chapterOrder: ch.chapter_order,
@@ -63,6 +75,8 @@ export async function GET(
         title: work.title,
         slug: work.slug,
         synopsis: work.synopsis,
+        coverUrl: work.cover_url,
+        contentType: work.content_type,
         categoryName: work.category?.name ?? "Karya",
         categorySlug: work.category?.slug ?? "cerpen",
         supportsChapters: Boolean(work.category?.supports_chapters),
@@ -74,6 +88,15 @@ export async function GET(
         readingMinutes: Math.max(1, Math.round(totalWordCount / 200)),
       },
       chapters: sanitizedChapters,
+      relatedWorks: relatedWorks.map((rw) => ({
+        id: rw.id,
+        title: rw.title,
+        slug: rw.slug,
+        categoryName: rw.category?.name ?? "Karya",
+        contentType: rw.content_type,
+        readingMinutes: rw.reading_minutes ?? null,
+      })),
+      nextPoem,
     },
     {
       headers: {

@@ -1,5 +1,6 @@
 export type PublicationStatus = "draft" | "published";
 export type StoryStatus = "ongoing" | "completed";
+export type ContentType = "quote" | "short_story" | "novel" | "poetry";
 
 export interface Category {
   id: string;
@@ -33,6 +34,7 @@ export interface Work {
   content_html: string;
   cover_url: string | null;
   category_id: string;
+  content_type: ContentType;
   publication_status: PublicationStatus;
   story_status: StoryStatus;
   is_featured: boolean;
@@ -47,6 +49,7 @@ export interface Work {
 export interface Chapter {
   id: string;
   work_id: string;
+  part_title: string;
   title: string;
   slug: string;
   content_html: string;
@@ -125,6 +128,15 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 };
 
 export type FeedSource = "graph-api" | "instagram-url" | "manual";
+export type FeedSourceType = "manual" | "instagram_import" | "instagram_sync";
+export type FeedImportStatus = "idle" | "imported" | "failed";
+export type FeedUnifiedContentType =
+  | "quote"
+  | "carousel"
+  | "reel"
+  | "short_story"
+  | "novel"
+  | "poetry";
 export type FeedInstagramType = "p" | "reel" | "tv";
 export type FeedMediaType = "IMAGE" | "CAROUSEL_ALBUM" | "VIDEO" | "QUOTE";
 export type FeedHighlightGroup =
@@ -135,9 +147,25 @@ export type FeedHighlightGroup =
   | "Catatan";
 export type FeedAccent = "terracotta" | "slate" | "ochre";
 
+export interface ContentMediaItem {
+  mediaId: string;
+  contentId: string;
+  mediaType: "image" | "video";
+  mediaUrl: string;
+  thumbnailUrl: string | null;
+  width: number | null;
+  height: number | null;
+  slideOrder: number;
+  altText: string;
+}
+
 export interface FeedSlide {
   imageUrl?: string;
+  videoUrl?: string;
   videoPosterUrl?: string;
+  thumbnailUrl?: string;
+  width?: number;
+  height?: number;
   alt: string;
   quoteText?: string;
   sublabel?: string;
@@ -145,17 +173,33 @@ export interface FeedSlide {
 
 export interface FeedPost {
   id: string;
+  title?: string;
+  slug?: string;
   source: FeedSource;
+  sourceType: FeedSourceType;
+  sourceUrl?: string;
+  embedHtml?: string;
   instagramMediaId?: string;
   instagramShortcode?: string;
   instagramType?: FeedInstagramType;
   permalink?: string;
   mediaType: FeedMediaType;
+  contentType: ContentType;
+  feedContentType?: FeedUnifiedContentType;
   accent?: FeedAccent;
   coverImageUrl?: string;
+  thumbnailUrl?: string;
   slides: FeedSlide[];
+  media?: ContentMediaItem[];
   caption: string;
+  description?: string;
+  hashtags?: string[];
+  category?: string;
+  author?: string;
   publishedAt: string;
+  status: PublicationStatus;
+  importStatus: FeedImportStatus;
+  importError?: string | null;
   linkedWorkId?: string;
   linkedWorkSlug?: string;
   linkedWorkTitle?: string;
@@ -166,6 +210,14 @@ export interface FeedPost {
   sortOrder: number;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface FeedDashboardStats {
+  total: number;
+  published: number;
+  draft: number;
+  imported: number;
+  failed: number;
 }
 
 export interface InstagramSettings {

@@ -17,6 +17,8 @@ const EXT_TO_CONTENT_TYPE: Record<string, string> = {
   ".webp": "image/webp",
   ".avif": "image/avif",
   ".svg": "image/svg+xml",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
 };
 
 export function ensureUploadsDir(): string {
@@ -28,6 +30,7 @@ export function sanitizeUploadFilename(rawFilename: string): {
   filename: string;
   contentType: string;
   fullPath: string;
+  ext: string;
 } | null {
   const base = path.basename(rawFilename);
   if (!base || base !== rawFilename || !SAFE_FILENAME_RE.test(base)) {
@@ -49,7 +52,28 @@ export function sanitizeUploadFilename(rawFilename: string): {
     return null;
   }
 
-  return { filename: base, contentType, fullPath };
+  return { filename: base, contentType, fullPath, ext };
+}
+
+/**
+ * Mencari URL thumbnail WebP pendamping jika gambar disimpan via media-optimizer.
+ * Misal `/api/uploads/img-abc.webp` -> `/api/uploads/thumb-img-abc.webp`.
+ */
+export function resolveThumbnailUploadUrl(
+  url: string | null | undefined
+): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed.startsWith("/api/uploads/")) return null;
+  const name = trimmed.slice("/api/uploads/".length);
+  if (name.startsWith("thumb-")) return trimmed;
+  if (!name.endsWith(".webp")) return null;
+  const thumbName = `thumb-${name}`;
+  const safe = sanitizeUploadFilename(thumbName);
+  if (safe && fs.existsSync(safe.fullPath)) {
+    return `/api/uploads/${thumbName}`;
+  }
+  return null;
 }
 
 export function isValidMediaUrl(value: string | null | undefined): boolean {
@@ -78,11 +102,22 @@ export function deleteLocalUploadByUrl(url: string | null | undefined): void {
   const safe = sanitizeUploadFilename(rawName);
   if (!safe) return;
 
-  try {
-    if (fs.existsSync(safe.fullPath)) {
-      fs.unlinkSync(safe.fullPath);
+  const candidates = [safe.fullPath];
+  if (safe.ext === ".webp" && !safe.filename.startsWith("thumb-")) {
+    const base = safe.filename.slice(0, -".webp".length);
+    const thumbSafe = sanitizeUploadFilename(`thumb-${base}.webp`);
+    const avifSafe = sanitizeUploadFilename(`${base}.avif`);
+    if (thumbSafe) candidates.push(thumbSafe.fullPath);
+    if (avifSafe) candidates.push(avifSafe.fullPath);
+  }
+
+  for (const filePath of candidates) {
+    try {
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+    } catch {
+      // Abaikan kegagalan hapus file agar mutasi database tetap aman
     }
-  } catch {
-    // Abaikan kegagalan hapus file agar mutasi database tetap aman
   }
 }

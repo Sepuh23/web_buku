@@ -1,8 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
+import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
   deleteChapterRecord,
   getWorkSlugById,
@@ -18,6 +18,7 @@ import type { Chapter } from "@/types/database";
 const chapterSchema = z.object({
   id: z.string().uuid().optional(),
   work_id: z.string().uuid("ID karya tidak valid."),
+  part_title: z.string().trim().max(120).optional().default(""),
   title: z.string().trim().min(1, "Judul bab wajib diisi.").max(200),
   slug: z.string().trim().max(220).optional(),
   content_html: z.string().default(""),
@@ -28,12 +29,14 @@ export type ChapterPayloadInput = z.infer<typeof chapterSchema>;
 
 function revalidateWorkChapters(workId: string) {
   const slug = getWorkSlugById(workId);
-  revalidatePath(`/admin/karya/${workId}/bab`);
-  revalidatePath(`/admin/pratinjau/${workId}`);
-  if (slug) {
-    revalidatePath(`/karya/${slug}`);
-    revalidatePath(`/baca/${slug}`);
-  }
+  invalidatePublicCaches(
+    [CACHE_TAGS.HOME, CACHE_TAGS.WORKS],
+    [
+      `/admin/karya/${workId}/bab`,
+      `/admin/pratinjau/${workId}`,
+      ...(slug ? [`/karya/${slug}`, `/baca/${slug}`] : []),
+    ]
+  );
 }
 
 export async function saveChapterAction(
@@ -57,6 +60,7 @@ export async function saveChapterAction(
     const saved = saveChapterRecord({
       id: v.id,
       work_id: v.work_id,
+      part_title: sanitizePlainText(v.part_title, 120),
       title: cleanTitle,
       slug: cleanSlug,
       content_html: cleanHtml,

@@ -1,8 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
+import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
   deleteCategoryRecord,
   deleteGenreRecord,
@@ -33,10 +33,10 @@ const simpleTermSchema = z.object({
 });
 
 function revalidateTaxonomy() {
-  revalidatePath("/");
-  revalidatePath("/katalog");
-  revalidatePath("/admin/taksonomi");
-  revalidatePath("/admin/karya");
+  invalidatePublicCaches(
+    [CACHE_TAGS.TAXONOMIES, CACHE_TAGS.HOME, CACHE_TAGS.WORKS],
+    ["/", "/katalog", "/admin/taksonomi", "/admin/karya"]
+  );
 }
 
 export async function saveCategoryAction(

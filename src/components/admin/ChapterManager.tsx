@@ -45,6 +45,9 @@ export function ChapterManager({ work, initialChapters }: ChapterManagerProps) {
   );
 
   const [title, setTitle] = useState(initialChapters[0]?.title ?? "");
+  const [partTitle, setPartTitle] = useState(
+    initialChapters[0]?.part_title ?? ""
+  );
   const [slug, setSlug] = useState(initialChapters[0]?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initialChapters[0]));
   const [contentHtml, setContentHtml] = useState(
@@ -67,6 +70,7 @@ export function ChapterManager({ work, initialChapters }: ChapterManagerProps) {
     if (chapter === "new") {
       setSelectedId("new");
       setTitle("");
+      setPartTitle("");
       setSlug("");
       setSlugTouched(false);
       setContentHtml("");
@@ -78,6 +82,7 @@ export function ChapterManager({ work, initialChapters }: ChapterManagerProps) {
 
     setSelectedId(chapter.id);
     setTitle(chapter.title);
+    setPartTitle(chapter.part_title ?? "");
     setSlug(chapter.slug);
     setSlugTouched(true);
     setContentHtml(chapter.content_html);
@@ -86,6 +91,7 @@ export function ChapterManager({ work, initialChapters }: ChapterManagerProps) {
     lastSavedRef.current = JSON.stringify({
       id: chapter.id,
       title: chapter.title,
+      part_title: chapter.part_title ?? "",
       slug: chapter.slug,
       content_html: chapter.content_html,
       publication_status: chapter.publication_status,
@@ -97,6 +103,7 @@ export function ChapterManager({ work, initialChapters }: ChapterManagerProps) {
       lastSavedRef.current = JSON.stringify({
         id: initialChapters[0].id,
         title: initialChapters[0].title,
+        part_title: initialChapters[0].part_title ?? "",
         slug: initialChapters[0].slug,
         content_html: initialChapters[0].content_html,
         publication_status: initialChapters[0].publication_status,
@@ -109,11 +116,12 @@ export function ChapterManager({ work, initialChapters }: ChapterManagerProps) {
       JSON.stringify({
         id: selectedId === "new" ? undefined : selectedId,
         title,
+        part_title: partTitle,
         slug,
         content_html: contentHtml,
         publication_status: pubStatus,
       }),
-    [selectedId, title, slug, contentHtml, pubStatus]
+    [selectedId, title, partTitle, slug, contentHtml, pubStatus]
   );
 
   // Auto-save untuk bab yang sudah ada
@@ -131,6 +139,7 @@ export function ChapterManager({ work, initialChapters }: ChapterManagerProps) {
         id: selectedId,
         work_id: work.id,
         title,
+        part_title: partTitle,
         slug,
         content_html: contentHtml,
         publication_status: pubStatus,
@@ -152,7 +161,16 @@ export function ChapterManager({ work, initialChapters }: ChapterManagerProps) {
     }, 2500);
 
     return () => window.clearTimeout(timer);
-  }, [selectedId, work.id, title, slug, contentHtml, pubStatus, currentSnapshot]);
+  }, [
+    selectedId,
+    work.id,
+    title,
+    partTitle,
+    slug,
+    contentHtml,
+    pubStatus,
+    currentSnapshot,
+  ]);
 
   async function handleSaveChapter(overrideStatus?: PublicationStatus) {
     if (!title.trim()) {
@@ -166,6 +184,7 @@ export function ChapterManager({ work, initialChapters }: ChapterManagerProps) {
       id: selectedId === "new" ? undefined : selectedId,
       work_id: work.id,
       title,
+      part_title: partTitle,
       slug,
       content_html: contentHtml,
       publication_status: nextStatus,
@@ -194,6 +213,7 @@ export function ChapterManager({ work, initialChapters }: ChapterManagerProps) {
     lastSavedRef.current = JSON.stringify({
       id: saved.id,
       title: saved.title,
+      part_title: saved.part_title ?? "",
       slug: saved.slug,
       content_html: saved.content_html,
       publication_status: saved.publication_status,
@@ -384,6 +404,11 @@ export function ChapterManager({ work, initialChapters }: ChapterManagerProps) {
                           <p className="text-sm font-medium text-ink truncate">
                             {chapter.title}
                           </p>
+                          {chapter.part_title && (
+                            <p className="text-[11px] text-ink-muted truncate mt-0.5">
+                              {chapter.part_title}
+                            </p>
+                          )}
                         </button>
 
                         <div className="flex flex-col gap-1 shrink-0">
@@ -515,24 +540,43 @@ export function ChapterManager({ work, initialChapters }: ChapterManagerProps) {
               </div>
             </div>
 
-            <div>
-              <label
-                htmlFor="chapter-slug"
-                className="block text-xs font-medium text-ink-soft mb-1"
-              >
-                Slug Bab
-              </label>
-              <input
-                id="chapter-slug"
-                type="text"
-                value={slug}
-                onChange={(e) => {
-                  setSlugTouched(true);
-                  setSlug(e.target.value);
-                }}
-                placeholder="otomatis-dari-judul-bab"
-                className="w-full rounded-xl border border-border-strong bg-cream/60 px-3.5 py-1.5 text-xs font-mono text-ink"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="chapter-part-title"
+                  className="block text-xs font-medium text-ink-soft mb-1"
+                >
+                  Bagian Novel (Opsional — untuk pengelompokan Daftar Isi)
+                </label>
+                <input
+                  id="chapter-part-title"
+                  type="text"
+                  value={partTitle}
+                  onChange={(e) => setPartTitle(e.target.value)}
+                  placeholder="Contoh: Bagian 1 — Keberangkatan"
+                  className="w-full rounded-xl border border-border-strong bg-cream/60 px-3.5 py-1.5 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-terracotta/25"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="chapter-slug"
+                  className="block text-xs font-medium text-ink-soft mb-1"
+                >
+                  Slug Bab
+                </label>
+                <input
+                  id="chapter-slug"
+                  type="text"
+                  value={slug}
+                  onChange={(e) => {
+                    setSlugTouched(true);
+                    setSlug(e.target.value);
+                  }}
+                  placeholder="otomatis-dari-judul-bab"
+                  className="w-full rounded-xl border border-border-strong bg-cream/60 px-3.5 py-1.5 text-xs font-mono text-ink"
+                />
+              </div>
             </div>
 
             <RichTextEditor

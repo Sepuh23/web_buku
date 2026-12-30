@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
+import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
   deleteWorkRecord,
   isSqliteUniqueError,
@@ -26,6 +27,9 @@ const workPayloadSchema = z.object({
     .optional()
     .refine((val) => isValidMediaUrl(val), "URL sampul tidak valid."),
   category_id: z.string().uuid("Pilih kategori yang valid."),
+  content_type: z
+    .enum(["quote", "short_story", "novel", "poetry"])
+    .optional(),
   publication_status: z.enum(["draft", "published"]).default("draft"),
   story_status: z.enum(["ongoing", "completed"]).default("completed"),
   is_featured: z.boolean().default(false),
@@ -45,15 +49,17 @@ export interface ActionResponse<T = undefined> {
 }
 
 function revalidatePublicAndAdmin(slug?: string) {
-  revalidatePath("/");
-  revalidatePath("/katalog");
-  revalidatePath("/admin");
-  revalidatePath("/admin/karya");
-  revalidatePath("/admin/unggulan");
-  if (slug) {
-    revalidatePath(`/karya/${slug}`);
-    revalidatePath(`/baca/${slug}`);
-  }
+  invalidatePublicCaches(
+    [CACHE_TAGS.HOME, CACHE_TAGS.WORKS, CACHE_TAGS.FEED],
+    [
+      "/",
+      "/katalog",
+      "/admin",
+      "/admin/karya",
+      "/admin/unggulan",
+      ...(slug ? [`/karya/${slug}`, `/baca/${slug}`] : []),
+    ]
+  );
 }
 
 export async function saveWorkAction(
@@ -86,6 +92,7 @@ export async function saveWorkAction(
       content_html: cleanHtml,
       cover_url: cleanCoverUrl,
       category_id: v.category_id,
+      content_type: v.content_type,
       publication_status: v.publication_status,
       story_status: v.story_status,
       is_featured: v.is_featured,
