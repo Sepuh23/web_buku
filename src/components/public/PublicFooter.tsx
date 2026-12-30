@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUp, ArrowUpRight } from "lucide-react";
 import type { SiteSettings } from "@/types/database";
 
 export function PublicFooter({ settings }: { settings: SiteSettings }) {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative z-10 mt-auto bg-band border-t border-border-warm pb-[env(safe-area-inset-bottom)] [content-visibility:auto] [contain-intrinsic-size:auto_340px]">
+    <footer className="relative z-[2] mt-auto bg-[var(--bg-paper)] border-t border-border-warm pb-[env(safe-area-inset-bottom)] [content-visibility:auto] [contain-intrinsic-size:auto_340px]">
       <div className="site-container py-12 sm:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8 md:gap-10 pb-10 border-b border-border-warm">
           {/* Kolom 1 — Wordmark & Kolofon */}
@@ -37,6 +37,7 @@ export function PublicFooter({ settings }: { settings: SiteSettings }) {
             <ul className="space-y-0.5 text-sm text-ink-soft">
               {[
                 { href: "/", label: "Beranda" },
+                { href: "/#feed-suka-cerita", label: "Feed IG" },
                 { href: "/katalog", label: "Katalog Karya" },
                 { href: "/tentang", label: "Tentang Penulis" },
                 { href: "/kontak", label: "Kontak" },
@@ -94,17 +95,26 @@ export function PublicFooter({ settings }: { settings: SiteSettings }) {
           </div>
         </div>
 
-        {/* Baris Paling Bawah — Bertumpuk rapi di 360px */}
-        <div className="pt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-xs text-ink-muted">
+        {/* Baris Paling Bawah — Hak Cipta, Ke atas ↑, dan Ruang Redaksi */}
+        <div className="pt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-ink-muted">
           <p className="leading-relaxed">
             &copy; {year} {settings.site_name} — {settings.author_name}.
           </p>
-          <Link
-            href="/admin/login"
-            className="editorial-meta ink-underline inline-flex py-1.5 text-ink-muted hover:text-terracotta transition-colors self-start sm:self-auto"
-          >
-            Ruang Redaksi (Admin)
-          </Link>
+          <div className="flex flex-wrap items-center gap-5">
+            <a
+              href="#top"
+              className="editorial-meta ink-underline inline-flex items-center gap-1 py-1.5 text-ink-soft hover:text-terracotta transition-colors"
+            >
+              <span>Ke atas</span>
+              <ArrowUp className="w-3 h-3" />
+            </a>
+            <Link
+              href="/admin/login"
+              className="editorial-meta ink-underline inline-flex py-1.5 text-ink-muted hover:text-terracotta transition-colors"
+            >
+              Ruang Redaksi (Admin)
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

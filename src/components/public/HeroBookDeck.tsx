@@ -2,7 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+  type MotionValue,
+} from "framer-motion";
 import type { WorkWithRelations } from "@/types/database";
 import type { CoverVariant } from "@/lib/cover-utils";
 import { formatTwoDigit } from "@/lib/genre-palette";
@@ -50,15 +56,38 @@ const FLOAT_CLASSES = ["book-float-a", "book-float-b", "book-float-c"];
 export function HeroBookDeck({
   works = [],
   authorName,
+  scrollProgress,
 }: {
   works?: WorkWithRelations[];
   authorName: string;
+  scrollProgress?: MotionValue<number>;
 }) {
   const router = useRouter();
   const deckRef = useRef<HTMLDivElement | null>(null);
+  const prefersReduced = useReducedMotion();
   const isActive = useActiveVisibility(deckRef);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const swipedRef = useRef(false);
+
+  const fallbackProgress = useMotionValue(0);
+  const progress = scrollProgress ?? fallbackProgress;
+
+  // 3 kecepatan parallax vertikal berbeda antar layer sampul (depan, kanan, kiri)
+  const frontDepthY = useTransform(
+    progress,
+    [0, 1],
+    [0, prefersReduced ? 0 : -28]
+  );
+  const rightDepthY = useTransform(
+    progress,
+    [0, 1],
+    [0, prefersReduced ? 0 : -14]
+  );
+  const leftDepthY = useTransform(
+    progress,
+    [0, 1],
+    [0, prefersReduced ? 0 : -4]
+  );
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
@@ -214,62 +243,74 @@ export function HeroBookDeck({
           const isFront = slotOffset === 0;
           const pose = getSlotPose(slotOffset);
           const zIndex = isFront ? 30 : slotOffset === 1 ? 20 : 10;
+          const layerParallaxY = isFront
+            ? frontDepthY
+            : slotOffset === 1
+              ? rightDepthY
+              : leftDepthY;
 
           return (
-            /* OUTER WRAPPER: Framer Motion Fan-Out (Paint-First: sampul depan langsung terlihat!) */
+            /* OUTER DEPTH LAYER: Scroll-linked multi-layer parallax per sampul */
             <motion.div
               key={card.id}
-              style={{ zIndex }}
-              initial={false}
-              animate={{
-                opacity: 1,
-                x: pose.x,
-                y: pose.y,
-                rotate: pose.rotate,
-                scale: pose.scale,
-              }}
-              transition={{
-                duration: 0.48,
-                ease: [0.22, 1, 0.36, 1],
+              style={{
+                zIndex,
+                y: viewportTier === "desktop" ? layerParallaxY : 0,
               }}
               className="absolute w-[138px] min-[360px]:w-[154px] sm:w-[190px] lg:w-[214px]"
             >
-              {/* MIDDLE WRAPPER: CSS Floating @keyframes */}
-              <div className={FLOAT_CLASSES[idx % FLOAT_CLASSES.length]}>
-                {/* INNER WRAPPER: 3D Mouse Tilt (desktop) / Tactile Tap (HP) */}
-                <TiltBookWrapper maxTilt={isFront ? 8 : 5}>
-                  <button
-                    type="button"
-                    onClick={() => handleCardClick(idx, card.href)}
-                    aria-label={
-                      isFront
-                        ? `Buka ${card.label}`
-                        : `Majukan sampul ${card.label} ke depan`
-                    }
-                    className="group block w-full text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta rounded-[3px]"
-                  >
-                    {card.work ? (
-                      <BookCoverArtifact
-                        title={card.work.title}
-                        subtitle={card.work.synopsis || undefined}
-                        authorName={authorName}
-                        categoryName={card.work.category?.name ?? "Karya"}
-                        categorySlug={card.work.category?.slug ?? "cerpen"}
-                        editionLabel={`NO. ${card.editionLabel}`}
-                        coverUrl={card.work.cover_url}
-                        isSample={card.work.is_sample}
-                        priority={isFront}
-                      />
-                    ) : (
-                      <ComingSoonBookCover
-                        variant={card.variant ?? "cerpen"}
-                        size={viewportTier === "desktop" ? "md" : "sm"}
-                        authorName={authorName}
-                      />
-                    )}
-                  </button>
-                </TiltBookWrapper>
-              </div>
+              {/* FAN LAYER: Framer Motion Fan-Out 480ms --ease-editorial */}
+              <motion.div
+                initial={false}
+                animate={{
+                  opacity: 1,
+                  x: pose.x,
+                  y: pose.y,
+                  rotate: pose.rotate,
+                  scale: pose.scale,
+                }}
+                transition={{
+                  duration: 0.48,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+              >
+                {/* MIDDLE WRAPPER: CSS Floating @keyframes */}
+                <div className={FLOAT_CLASSES[idx % FLOAT_CLASSES.length]}>
+                  {/* INNER WRAPPER: 3D Mouse Tilt tertahan (±5deg desktop) / Tactile Tap (HP) */}
+                  <TiltBookWrapper maxTilt={isFront ? 5 : 3.5}>
+                    <button
+                      type="button"
+                      onClick={() => handleCardClick(idx, card.href)}
+                      aria-label={
+                        isFront
+                          ? `Buka ${card.label}`
+                          : `Majukan sampul ${card.label} ke depan`
+                      }
+                      className="group block w-full text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta rounded-[3px]"
+                    >
+                      {card.work ? (
+                        <BookCoverArtifact
+                          title={card.work.title}
+                          subtitle={card.work.synopsis || undefined}
+                          authorName={authorName}
+                          categoryName={card.work.category?.name ?? "Karya"}
+                          categorySlug={card.work.category?.slug ?? "cerpen"}
+                          editionLabel={`NO. ${card.editionLabel}`}
+                          coverUrl={card.work.cover_url}
+                          isSample={card.work.is_sample}
+                          priority={isFront}
+                        />
+                      ) : (
+                        <ComingSoonBookCover
+                          variant={card.variant ?? "cerpen"}
+                          size={viewportTier === "desktop" ? "md" : "sm"}
+                          authorName={authorName}
+                        />
+                      )}
+                    </button>
+                  </TiltBookWrapper>
+                </div>
+              </motion.div>
             </motion.div>
           );
         })}

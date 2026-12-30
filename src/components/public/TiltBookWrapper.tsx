@@ -16,7 +16,7 @@ interface TiltBookWrapperProps {
 export function TiltBookWrapper({
   children,
   className = "",
-  maxTilt = 8,
+  maxTilt = 5,
 }: TiltBookWrapperProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [canHover, setCanHover] = useState(false);
@@ -87,6 +87,8 @@ export function TiltBookWrapper({
       className={className}
     >
       <motion.div
+        whileHover={{ y: -3 }}
+        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         style={{
           rotateX,
           rotateY,

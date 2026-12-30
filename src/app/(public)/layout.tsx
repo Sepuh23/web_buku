@@ -13,7 +13,10 @@ export default async function PublicLayout({
 
   return (
     <PublicMotionShell>
-      <div className="relative min-h-[100dvh] flex flex-col bg-cream text-ink overflow-x-clip">
+      <div
+        id="top"
+        className="relative min-h-[100dvh] flex flex-col bg-[var(--bg-paper)] text-ink overflow-x-clip"
+      >
         <PaperGrainOverlay />
         <PublicHeader settings={settings} />
         <div className="relative z-10 flex-1">{children}</div>

@@ -1,11 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  /* Warna Permukaan & Teks — Mode Terang (Kertas Hangat) */
-  --bg-paper: #f7f3ec;
+  /* Warna Permukaan & Teks — Mode Terang (Warm Ivory Editorial) */
+  --bg-paper: #f7f4ec;
   --bg-surface: #fffdf9;
   --bg-subtle: #efe9de;
-  --bg-header: rgba(247, 243, 236, 0.88);
+  --bg-header: rgba(247, 244, 236, 0.86);
+  --nav-border-top: rgba(29, 27, 24, 0.06);
+  --nav-border-scrolled: rgba(29, 27, 24, 0.12);
+  --nav-shadow-scrolled: 0 6px 24px -18px rgba(29, 27, 24, 0.2);
+  --nav-util-border: rgba(29, 27, 24, 0.14);
   --text-ink: #1d1b18;
   --text-muted: #5e574e;
   --border-hairline: #ddd4c6;
@@ -59,7 +63,11 @@ html[data-theme="night"] {
   --bg-paper: #161412;
   --bg-surface: #1f1c19;
   --bg-subtle: #282420;
-  --bg-header: rgba(22, 20, 18, 0.9);
+  --bg-header: rgba(22, 20, 18, 0.88);
+  --nav-border-top: rgba(236, 229, 216, 0.06);
+  --nav-border-scrolled: rgba(236, 229, 216, 0.14);
+  --nav-shadow-scrolled: 0 8px 28px -16px rgba(0, 0, 0, 0.55);
+  --nav-util-border: rgba(236, 229, 216, 0.16);
   --text-ink: #ece5d8;
   --text-muted: #aba294;
   --border-hairline: #322d28;
@@ -109,7 +117,7 @@ html[data-theme="night"] {
   --color-ochre-accent: var(--accent-ochre);
   --color-border-warm: var(--border-hairline);
   --color-border-strong: var(--border-strong);
-  --font-sans: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: var(--font-dm-sans), -apple-system, BlinkMacSystemFont, sans-serif;
   --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
   --font-reading: var(--font-literata), Georgia, "Times New Roman", serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
@@ -202,6 +210,85 @@ button {
   .ink-underline:focus-visible::after {
     transform: scaleX(1);
   }
+}
+
+/* Kartu Feed Instagram: 100% solid, lift tertahan (-2px), hover anti-tabrakan */
+.ig-card {
+  position: relative;
+  opacity: 1;
+  transition: transform 280ms var(--ease-editorial),
+    border-color 240ms var(--ease-editorial);
+}
+
+.ig-card-visual {
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+  transition: transform 450ms var(--ease-editorial),
+    opacity 280ms var(--ease-editorial);
+}
+
+.ig-card-overlay {
+  background-color: rgba(24, 21, 18, 0.94);
+  opacity: 0;
+  transition: opacity 280ms var(--ease-editorial);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ig-card:hover,
+  .ig-card:focus-visible {
+    transform: translateY(-2px);
+    border-color: var(--accent-terracotta);
+  }
+
+  .ig-card:hover .ig-card-visual,
+  .ig-card:focus-visible .ig-card-visual {
+    transform: scale(1.03);
+    opacity: 0.06;
+  }
+
+  .ig-card:hover .ig-card-overlay,
+  .ig-card:focus-visible .ig-card-overlay {
+    opacity: 1;
+  }
+}
+
+/* Hover garis bawah tipis khusus item navigasi navbar (190ms tenang) */
+.nav-link-editorial {
+  position: relative;
+  transition: color 200ms var(--ease-editorial);
+}
+
+.nav-link-editorial::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background-color: currentColor;
+  opacity: 0.28;
+  transform: scaleX(0);
+  transform-origin: center center;
+  transition: transform 220ms var(--ease-editorial);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-link-editorial:hover::before,
+  .nav-link-editorial:focus-visible::before {
+    transform: scaleX(1);
+  }
+}
+
+/* Clamp murni TANPA padding vertikal agar baris berikutnya tidak teriris di Chromium */
+.ig-quote-clamp {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-height: 1.44;
 }
 
 /* Permukaan cetak matte rapi */

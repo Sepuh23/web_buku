@@ -11,6 +11,7 @@ import {
   FeaturedEditorialBand,
   LatestEditorialSection,
 } from "@/components/public/LatestEditorialSection";
+import { InnerToOuterReveal } from "@/components/public/InnerToOuterReveal";
 
 export const dynamic = "force-dynamic";
 
@@ -31,37 +32,47 @@ export default async function HomePage() {
 
   return (
     <main>
-      {/* 1. Hero Asimetris: Meja Baca & Rak 3 Sampul */}
+      {/* 1. Hero Asimetris: Meja Baca & Rak 3 Sampul (Multi-layer Depth Parallax) */}
       <HeroSection settings={settings} pileWorks={heroPileWorks} />
 
       {/* 2. Pita Teks Berjalan Tenang */}
       <EditorialTicker />
 
-      {/* 3. Feed Suka Cerita (Gaya Instagram Editorial — 100% Publik, 0 Tombol Admin) */}
-      <InstagramFeedSection
-        settings={feedData.settings}
-        posts={feedData.posts}
-        authorName={settings.author_name}
-        fallbackInstagramUrl={fallbackInstagramUrl}
-      />
+      {/* 3. Feed Suka Cerita — Terbuka dari Pusat ke Luar (From Inner to Outer World) */}
+      <InnerToOuterReveal enableDepthBlur>
+        <InstagramFeedSection
+          settings={feedData.settings}
+          posts={feedData.posts}
+          authorName={settings.author_name}
+          fallbackInstagramUrl={fallbackInstagramUrl}
+        />
+      </InnerToOuterReveal>
 
-      {/* 4. Kategori Bacaan — Editorial Library Index (01–04) */}
-      <CategoryIndex
-        categories={categoriesWithCount}
-        authorName={settings.author_name}
-        hideEmpty={feedData.settings.hide_empty_categories}
-      />
+      {/* 4. Karya Unggulan & Karya Terbaru — Depth & Center-Outward Reveal */}
+      {featuredWorks.length > 0 && (
+        <InnerToOuterReveal>
+          <FeaturedEditorialBand
+            works={featuredWorks}
+            authorName={settings.author_name}
+          />
+        </InnerToOuterReveal>
+      )}
 
-      {/* 5. Karya Unggulan & Karya Terbaru */}
-      <FeaturedEditorialBand
-        works={featuredWorks}
-        authorName={settings.author_name}
-      />
+      <InnerToOuterReveal enableDepthBlur>
+        <LatestEditorialSection
+          works={latestWorks}
+          authorName={settings.author_name}
+        />
+      </InnerToOuterReveal>
 
-      <LatestEditorialSection
-        works={latestWorks}
-        authorName={settings.author_name}
-      />
+      {/* 5. Kategori Bacaan — Editorial Library Index (berakhir rapi sebelum Footer) */}
+      <InnerToOuterReveal>
+        <CategoryIndex
+          categories={categoriesWithCount}
+          authorName={settings.author_name}
+          hideEmpty={feedData.settings.hide_empty_categories}
+        />
+      </InnerToOuterReveal>
     </main>
   );
 }

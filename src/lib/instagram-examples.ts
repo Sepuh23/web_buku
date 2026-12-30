@@ -2,7 +2,7 @@ import type { FeedPost } from "@/types/database";
 
 /**
  * 6 kartu kurasi contoh awal (isExample: true) agar bagian Feed Suka Cerita
- * tampil utuh sebelum akun Instagram resmi mulai aktif.
+ * tampil rapi sebelum akun Instagram resmi mulai aktif.
  * Seluruh contoh ini dapat disembunyikan sekaligus lewat 1 klik di Panel Admin CMS.
  * Tidak memuat biografi rekaan, prestasi palsu, atau angka likes/followers.
  */
@@ -14,10 +14,10 @@ export const INITIAL_INSTAGRAM_EXAMPLES: FeedPost[] = [
     accent: "terracotta",
     slides: [
       {
-        alt: "Kutipan cerpen Suka Cerita: Beberapa percakapan memang tidak perlu segera dijawab.",
+        alt: "Kutipan cerpen Suka Cerita",
         quoteText:
-          "Beberapa percakapan memang tidak perlu segera dijawab; cukup diletakkan di pinggir halaman, sampai suatu sore kita sanggup membacanya lagi.",
-        sublabel: "Cerpen · Potongan Naskah",
+          "Beberapa percakapan memang tidak perlu segera dijawab; cukup diletakkan tenang di pinggir halaman.",
+        sublabel: "CERPEN · KUTIPAN",
       },
     ],
     caption:
@@ -38,20 +38,20 @@ export const INITIAL_INSTAGRAM_EXAMPLES: FeedPost[] = [
       {
         alt: "Slide 1 cuplikan Bab Pembuka novel",
         quoteText:
-          "Bab Pembuka selalu dimulai dari pintu yang dibiarkan sedikit terbuka, dan sebuah nama yang belum selesai disebut.",
-        sublabel: "Novel · Slide 01",
+          "Bab Pembuka selalu dimulai dari pintu yang dibiarkan terbuka dan sebuah nama yang belum selesai disebut.",
+        sublabel: "NOVEL · SLIDE 01",
       },
       {
         alt: "Slide 2 catatan suasana meja baca",
         quoteText:
-          "Di rak kayu bagian tengah, naskah panjang membutuhkan jeda yang lebih pelan—satu bab untuk satu malam yang tenang.",
-        sublabel: "Novel · Slide 02",
+          "Di rak kayu bagian tengah, naskah panjang membutuhkan jeda yang lebih pelan—satu bab untuk satu malam.",
+        sublabel: "NOVEL · SLIDE 02",
       },
       {
         alt: "Slide 3 ajakan menyusuri katalog",
         quoteText:
-          "Simpan halaman terakhir yang Anda baca; ruang baca Suka Cerita mengingat posisi bab secara otomatis di peramban Anda.",
-        sublabel: "Novel · Slide 03",
+          "Simpan halaman terakhir yang Anda baca; ruang baca mengingat posisi bab secara otomatis di peramban.",
+        sublabel: "NOVEL · SLIDE 03",
       },
     ],
     caption:
@@ -72,8 +72,8 @@ export const INITIAL_INSTAGRAM_EXAMPLES: FeedPost[] = [
       {
         alt: "Larik puisi Catatan Hujan",
         quoteText:
-          "Satu baris jatuh pelan,\ndisusul jeda yang sengaja dibiarkan utuh,\nsebab puisi tidak pernah tergesa\nmencapai halaman terakhir.",
-        sublabel: "Puisi · Catatan Larik",
+          "Satu baris jatuh pelan,\ndisusul jeda yang dibiarkan utuh,\nsebab puisi tak pernah tergesa.",
+        sublabel: "PUISI · LARIK",
       },
     ],
     caption:
@@ -94,8 +94,8 @@ export const INITIAL_INSTAGRAM_EXAMPLES: FeedPost[] = [
       {
         alt: "Catatan edisi perdana katalog Suka Cerita",
         quoteText:
-          "Edisi Perdana — Rak Cerpen, Novel, Puisi, dan Buku dalam satu ruang baca tenang tanpa gangguan.",
-        sublabel: "Terbaru · Rilis Ruang Baca",
+          "Rak Cerpen, Novel, Puisi, dan Buku dalam satu ruang baca yang tenang tanpa gangguan.",
+        sublabel: "RILIS · EDISI I",
       },
     ],
     caption:
@@ -116,14 +116,14 @@ export const INITIAL_INSTAGRAM_EXAMPLES: FeedPost[] = [
       {
         alt: "Catatan meja kerja 1",
         quoteText:
-          "Catatan meja kerja: draf pertama ditulis untuk menemukan arah; suntingan kedua ditulis untuk menghapus yang tidak perlu.",
-        sublabel: "Catatan · 01",
+          "Draf pertama ditulis untuk menemukan arah; suntingan kedua ditulis untuk menghapus yang berlebih.",
+        sublabel: "CATATAN · 01",
       },
       {
         alt: "Catatan meja kerja 2",
         quoteText:
-          "Sisakan ruang kosong di tepi paragraf agar pembaca punya tempat untuk berhenti sebentar dan bernapas.",
-        sublabel: "Catatan · 02",
+          "Sisakan ruang kosong di tepi paragraf agar pembaca punya tempat untuk berhenti sebentar.",
+        sublabel: "CATATAN · 02",
       },
     ],
     caption:
@@ -144,8 +144,8 @@ export const INITIAL_INSTAGRAM_EXAMPLES: FeedPost[] = [
       {
         alt: "Pratinjau Reels pembacaan kutipan pendek",
         quoteText:
-          "Membaca pelan di malam perpustakaan — atur ukuran huruf dan beralih ke mode malam kapan saja dari bilah atas.",
-        sublabel: "Reels · Cuplikan Ruang Baca",
+          "Membaca pelan di malam perpustakaan—atur ukuran huruf dan mode malam kapan saja.",
+        sublabel: "REELS · CUPLIKAN",
       },
     ],
     caption:

@@ -130,7 +130,7 @@ export function CategoryIndex({
   return (
     <section
       id="kategori-bacaan"
-      className="relative py-14 sm:py-18 lg:py-22 bg-cream"
+      className="relative z-[2] py-14 sm:py-18 lg:py-22 bg-[var(--bg-paper)] border-t border-border-warm"
     >
       <div className="site-container">
         {/* Header Section — fail-open (tidak pernah sembunyi di opacity: 0) */}

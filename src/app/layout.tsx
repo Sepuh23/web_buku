@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import {
   Cormorant_Garamond,
+  DM_Sans,
   JetBrains_Mono,
   Literata,
-  Plus_Jakarta_Sans,
 } from "next/font/google";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import { MotionAndThemeRoot } from "@/components/ui/MotionAndThemeRoot";
@@ -26,10 +26,10 @@ const literata = Literata({
   display: "swap",
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
+const dmSans = DM_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-plus-jakarta",
+  variable: "--font-dm-sans",
   display: "swap",
 });
 
@@ -75,7 +75,7 @@ export default function RootLayout({
       lang="id"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${cormorant.variable} ${literata.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full`}
+      className={`${cormorant.variable} ${literata.variable} ${dmSans.variable} ${jetbrainsMono.variable} h-full`}
     >
       <body className="min-h-full flex flex-col bg-cream text-ink antialiased">
         <Script

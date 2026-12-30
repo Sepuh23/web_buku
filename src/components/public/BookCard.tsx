@@ -32,7 +32,9 @@ export function BookCard({
       className="group block focus:outline-none"
     >
       <motion.article
-        whileTap={{ scale: 0.98 }}
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.985 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         className="space-y-4"
       >
         {/* Sampul buku cetak murni + 3D Tilt + layoutId morphing */}

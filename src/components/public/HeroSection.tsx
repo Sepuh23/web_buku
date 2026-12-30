@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   motion,
   useMotionValue,
+  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
@@ -25,6 +26,7 @@ interface HeroSectionProps {
 export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const ctaRef = useRef<HTMLDivElement | null>(null);
+  const prefersReduced = useReducedMotion();
   const { scrollTo } = useSmoothScroll();
   const [isDesktop, setIsDesktop] = useState(false);
   const [canHover, setCanHover] = useState(false);
@@ -55,21 +57,32 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
     offset: ["start start", "end start"],
   });
 
-  // Parallax vertikal sangat halus (maks 18-24px di desktop, diredam di mobile)
+  const smoothScroll = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 26,
+    mass: 0.4,
+  });
+
+  // Lapisan atmosfer Hero mengembang & bergeser halus saat di-scroll keluar
   const bgParallaxY = useTransform(
-    scrollYProgress,
+    smoothScroll,
     [0, 1],
-    [0, isDesktop ? 24 : 12]
+    [0, prefersReduced ? 0 : isDesktop ? 26 : 10]
+  );
+  const bgScale = useTransform(
+    smoothScroll,
+    [0, 1],
+    [1, prefersReduced ? 1 : isDesktop ? 1.03 : 1]
   );
   const textParallaxY = useTransform(
-    scrollYProgress,
+    smoothScroll,
     [0, 1],
-    [0, isDesktop ? 16 : 6]
+    [0, prefersReduced ? 0 : isDesktop ? 18 : 6]
   );
-  const deckParallaxY = useTransform(
-    scrollYProgress,
-    [0, 1],
-    [0, isDesktop ? -18 : -8]
+  const textOpacity = useTransform(
+    smoothScroll,
+    [0, 0.85],
+    [1, prefersReduced ? 1 : isDesktop ? 0.82 : 1]
   );
 
   const eyebrowText =
@@ -95,12 +108,12 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
   return (
     <section
       ref={sectionRef}
-      className="relative overflow-hidden bg-cream pt-10 pb-14 sm:pt-16 sm:pb-20 lg:pt-24 lg:pb-24"
+      className="hero-section relative overflow-hidden bg-[var(--bg-paper)] pt-10 pb-14 sm:pt-16 sm:pb-20 lg:pt-24 lg:pb-24"
     >
-      {/* Lapisan Latar: Partikel Lembaran Kertas & Daun (terkurung penuh di dalam Hero) */}
+      {/* Lapisan Latar: Partikel Lembaran Kertas & Daun (mengembang lembut saat scroll, terkurung penuh di dalam hero-section) */}
       <motion.div
-        style={{ y: bgParallaxY }}
-        className="pointer-events-none absolute inset-0 z-0"
+        style={{ y: bgParallaxY, scale: bgScale, transformOrigin: "center center" }}
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
         <HeroPaperParticles />
       </motion.div>
@@ -111,26 +124,26 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
         className="pointer-events-none absolute inset-y-0 left-0 w-full lg:w-[62%] z-[1]"
         style={{
           background:
-            "linear-gradient(90deg, var(--bg-paper) 0%, var(--bg-paper) 64%, transparent 100%)",
-          opacity: 0.78,
+            "linear-gradient(90deg, var(--bg-paper) 0%, var(--bg-paper) 66%, transparent 100%)",
+          opacity: 0.84,
         }}
       />
 
-      {/* Masking Fade Vertikal Wajib di Batas Bawah Hero menuju var(--bg-paper) solid */}
+      {/* Masking Fade Vertikal di 25% Bawah Hero menuju warna solid #F7F4EC (var(--bg-paper)) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-20 z-[2]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[25%] z-[2]"
         style={{
           background:
-            "linear-gradient(180deg, transparent 0%, var(--bg-paper) 92%)",
+            "linear-gradient(180deg, transparent 0%, var(--bg-paper) 90%)",
         }}
       />
 
       <div className="site-container relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-12 lg:gap-x-10 items-center">
-          {/* Kolom Kiri (~56%) — Paint-First LCP, Stagger 60ms */}
+          {/* Kolom Kiri (~56%) — Paint-First LCP */}
           <motion.div
-            style={{ y: textParallaxY }}
+            style={{ y: textParallaxY, opacity: textOpacity }}
             className="order-1 lg:col-span-7 space-y-5 sm:space-y-6"
           >
             <div className="flex items-center gap-2.5 font-mono uppercase text-[11px] tracking-[0.14em] leading-relaxed text-terracotta">
@@ -146,19 +159,19 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
             </div>
 
             <div className="space-y-1.5">
-              <h1 className="font-serif text-[clamp(2.8rem,11vw,5rem)] font-semibold text-ink leading-[1.02] tracking-[-0.02em] flex flex-wrap gap-x-[0.22em]">
+              <h1 className="font-serif text-[clamp(2.8rem,11vw,5rem)] font-semibold text-ink leading-[1.06] tracking-[-0.02em] flex flex-wrap gap-x-[0.22em]">
                 {titleWords.map((word, idx) => (
                   <span
                     key={`${word}-${idx}`}
-                    className="inline-block overflow-hidden pb-[0.06em]"
+                    className="inline-block overflow-hidden pb-[0.14em] -mb-[0.1em]"
                   >
                     <motion.span
                       className="inline-block"
-                      initial={{ y: 14 }}
+                      initial={{ y: 8 }}
                       animate={{ y: 0 }}
                       transition={{
-                        duration: 0.55,
-                        delay: idx * 0.06,
+                        duration: 0.45,
+                        delay: idx * 0.05,
                         ease: [0.22, 1, 0.36, 1],
                       }}
                     >
@@ -238,7 +251,7 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
                   triggerMicroHaptic(6);
                   scrollTo("#feed-suka-cerita", { offset: -72 });
                 }}
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-[4px] border border-border-warm bg-paper hover:bg-band text-xs sm:text-sm font-medium text-ink transition-colors"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-[4px] border border-border-warm bg-paper hover:bg-band hover:border-terracotta/50 text-xs sm:text-sm font-medium text-ink transition-colors"
               >
                 <span>Lihat Feed IG</span>
                 <ArrowDown className="w-3.5 h-3.5 text-terracotta" />
@@ -253,18 +266,19 @@ export function HeroSection({ settings, pileWorks }: HeroSectionProps) {
             </motion.div>
           </motion.div>
 
-          {/* Kolom Kanan (~44%) — Rak 3 Sampul + Stempel Terjangkar di Sudut Bawah */}
-          <motion.div
-            style={{ y: deckParallaxY }}
-            className="order-2 lg:col-span-5 relative mt-2 lg:mt-0"
-          >
-            <HeroBookDeck works={pileWorks} authorName={settings.author_name} />
+          {/* Kolom Kanan (~44%) — Rak 3 Sampul dengan Multi-Layer Depth Parallax + Stempel */}
+          <div className="order-2 lg:col-span-5 relative mt-2 lg:mt-0">
+            <HeroBookDeck
+              works={pileWorks}
+              authorName={settings.author_name}
+              scrollProgress={smoothScroll}
+            />
 
             {/* Stempel Editorial terjangkar tenang di sudut kanan atas panggung rak (desktop) */}
             <div className="hidden lg:block absolute -top-5 -right-2 z-40">
               <RotatingLiterarySeal className="w-[78px] h-[78px]" />
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>
